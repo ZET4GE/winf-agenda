@@ -50,6 +50,8 @@ if ! runuser -u postgres -- psql -tAc "select 1 from pg_roles where rolname='age
   } > /etc/agenda/agenda.env
   unset DBPASS
 fi
+# El hash bcrypt tiene '$': va entre comillas simples (systemd las quita, bash no expande)
+sed -i -E "s/^ADMIN_PASSWORD_HASH=([^'].+)$/ADMIN_PASSWORD_HASH='\\1'/" /etc/agenda/agenda.env
 chown root:agenda /etc/agenda/agenda.env && chmod 640 /etc/agenda/agenda.env
 
 paso "3/5 Código, dependencias y migraciones"

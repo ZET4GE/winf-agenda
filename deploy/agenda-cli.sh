@@ -16,7 +16,7 @@ case "${1:-}" in
     sed -i '/^ADMIN_PASSWORD_HASH=/d' /etc/agenda/agenda.env
     # se rota SESSION_SECRET para cerrar todas las sesiones abiertas
     sed -i "s|^SESSION_SECRET=.*|SESSION_SECRET=$(openssl rand -base64 48 | tr -d '\n')|" /etc/agenda/agenda.env
-    printf 'ADMIN_PASSWORD_HASH=%s\n' "$H" >> /etc/agenda/agenda.env
+    printf "ADMIN_PASSWORD_HASH='%s'\n" "$H" >> /etc/agenda/agenda.env
     systemctl restart agenda.service && echo "Listo. Sesiones cerradas.";;
   estado) systemctl --no-pager status agenda cloudflared agenda-backup.timer | grep -E "●|Active"; curl -fsS http://127.0.0.1:3000/api/health; echo;;
   backup) /usr/local/bin/agenda-backup;;
