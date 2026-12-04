@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAlerts, getToday } from "@/db/queries";
+import { getAlerts, getToday, getTodayEvents } from "@/db/queries";
 import { fmtDate } from "@/lib/dates";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,7 +21,7 @@ function greeting() {
 }
 
 export default async function HoyPage() {
-  const [today, alerts] = await Promise.all([getToday(), getAlerts()]);
+  const [today, alerts, events] = await Promise.all([getToday(), getAlerts(), getTodayEvents()]);
   const seen = new Set<string>();
   const top: Task[] = [];
   for (const t of [...today.doing, ...today.dueToday, ...today.overdue]) {
@@ -43,6 +43,19 @@ export default async function HoyPage() {
             {" "}<Link href="/pipeline" className="text-titulo underline underline-offset-2">Ver pipeline</Link></EmptyState>
         )}
       </Section>
+
+      {events.length > 0 && (
+        <Section title="Agenda de hoy" count={events.length}>
+          <ul className="divide-y divide-filete rounded-xl border border-filete bg-carbono">
+            {events.map((e) => (
+              <li key={e.id} className="flex min-h-11 items-center gap-3 px-4 py-2 text-[14px]">
+                <span className="w-12 shrink-0 font-mono text-[12px] tabular-nums text-tenue">{e.allDay ? "Todo el día" : fmtDate(e.startAt, "HH:mm")}</span>
+                <span className="min-w-0 flex-1 truncate text-niebla">{e.title}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {today.inboxNew > 0 && (
         <Link href="/inbox" className="flex min-h-12 items-center gap-3 rounded-xl border border-filete bg-carbono px-4 transition-colors duration-150 hover:border-filete-hover">

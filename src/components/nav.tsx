@@ -59,6 +59,11 @@ export function Sidebar({ inbox }: { inbox: number }) {
           );
         })}
       </nav>
+      <Link href="/ajustes" aria-current={isActive(path, "/ajustes") ? "page" : undefined}
+        className={cn("flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors duration-150 hover:bg-obsidiana hover:text-niebla",
+          isActive(path, "/ajustes") ? "text-titulo" : "text-tenue")}>
+        <Icon name="gear" size={16} /> Ajustes
+      </Link>
       <form action={logout}>
         <button type="submit" className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-tenue transition-colors duration-150 hover:bg-obsidiana hover:text-niebla">
           <Icon name="logout" size={16} /> Salir
@@ -81,6 +86,7 @@ export function MobileTop({ inbox }: { inbox: number }) {
           <Icon name="inbox" size={20} />
           {inbox > 0 && <Count n={inbox} />}
         </Link>
+        <Link href="/ajustes" aria-label="Ajustes" className="grid size-11 place-items-center rounded-md text-tenue hover:text-titulo"><Icon name="gear" size={20} /></Link>
         <form action={logout}>
           <button type="submit" aria-label="Salir" className="grid size-11 place-items-center rounded-md text-tenue hover:text-titulo"><Icon name="logout" size={20} /></button>
         </form>

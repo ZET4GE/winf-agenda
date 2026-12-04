@@ -39,6 +39,10 @@ En fases siguientes, el worker va a leer y escribir en la misma base, y va a lla
 | `ai_runs` | Cada llamada a la API de Claude, con modelo, tokens y costo |
 | `job_runs` | Cada ejecución de un job programado, para que sea idempotente y auditable |
 
+## Google Calendar
+
+Código en `src/lib/google/` (fetch directo a la REST v3, sin `googleapis`). OAuth por `/api/google/connect` y `/api/google/callback` (state firmado + cookie con nonce; redirect URI = `APP_URL/api/google/callback`). El refresh token se guarda cifrado con AES-256-GCM (`TOKEN_ENC_KEY`). El worker corre `runGoogleSync()` cada 5 minutos: lee `primary` hacia `calendar_events` (incremental con syncToken, sync completa ante 410) y refleja tareas con `scheduled_start/end` y prospectos con `next_action_at` en el calendario "WINF Agenda". Los eventos usan ids deterministas (`t`/`p` + uuid sin guiones) y `extendedProperties.private`. Si el usuario mueve un evento en Google, se actualizan las fechas; ante cambio en ambos lados gana el `updated` más reciente.
+
 ## Decisiones
 
 **Telegram y no WhatsApp en el MVP.** Los mensajes que inicia la app por la API oficial de WhatsApp se cobran. Por eso el MVP usa Telegram para los avisos y la captura. WhatsApp queda solo para los botones de contacto manual (`wa.me`), que no pasan por la API.

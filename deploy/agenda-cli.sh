@@ -6,6 +6,7 @@
 #   agenda logs         → últimos logs
 #   agenda telegram     → configura token y chat id del bot y reinicia el worker
 #   agenda ia           → guarda el token de `claude setup-token` (IA con tu suscripción)
+#   agenda google       → guarda GOOGLE_CLIENT_ID/SECRET (Google Calendar) y reinicia web y worker
 set -euo pipefail
 case "${1:-}" in
   contrasena)
@@ -52,5 +53,24 @@ case "${1:-}" in
     systemctl restart agenda.service
     systemctl is-enabled agenda-worker.service >/dev/null 2>&1 && systemctl restart agenda-worker.service
     echo "Listo: IA activada (usa el límite de tu suscripción de Claude).";;
-  *) sed -n '2,7p' "$0";;
+  google)
+    ENV=/etc/agenda/agenda.env
+    read -rp "GOOGLE_CLIENT_ID (Enter = dejar el actual): " GID
+    read -rsp "GOOGLE_CLIENT_SECRET (oculto; Enter = dejar el actual): " GSEC; echo
+    setvar(){ # setvar NOMBRE VALOR → reemplaza o agrega NOMBRE='VALOR'
+      case "$2" in *"'"*|*$'\n'*|*[[:space:]]*) echo "Valor inválido para $1."; exit 1;; esac
+      sed -i "/^$1=/d" "$ENV"; printf "%s='%s'\n" "$1" "$2" >> "$ENV"
+    }
+    [ -z "$GID" ] || setvar GOOGLE_CLIENT_ID "$GID"
+    [ -z "$GSEC" ] || setvar GOOGLE_CLIENT_SECRET "$GSEC"
+    unset GID GSEC
+    # APP_URL y TOKEN_ENC_KEY: los crea instalar.sh; por si faltan
+    grep -q '^APP_URL=' "$ENV" || echo "APP_URL=https://agenda.winf.com.ar" >> "$ENV"
+    grep -q '^TOKEN_ENC_KEY=.\+' "$ENV" || { sed -i '/^TOKEN_ENC_KEY=/d' "$ENV"; echo "TOKEN_ENC_KEY=$(openssl rand -base64 32)" >> "$ENV"; }
+    chown root:agenda "$ENV"; chmod 640 "$ENV"
+    grep -q "^GOOGLE_CLIENT_ID='.\+'" "$ENV" && grep -q "^GOOGLE_CLIENT_SECRET='.\+'" "$ENV" || { echo "Faltan el client id y/o el secret."; exit 1; }
+    systemctl restart agenda.service
+    systemctl restart agenda-worker.service
+    echo "Listo. Ahora en la web: Ajustes → Conectar.";;
+  *) sed -n '2,9p' "$0";;
 esac

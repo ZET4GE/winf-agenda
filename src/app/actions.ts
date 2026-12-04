@@ -5,6 +5,8 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { requireSession } from "@/lib/auth";
+import { wipeGoogleData } from "@/lib/google/sync";
+import { resetTokenCache } from "@/lib/google/api";
 import { applyInboxProposal, triageInbox } from "@/lib/ai/inbox";
 import { goals, inboxItems, interactions, keyResults, krCheckins, prospects, reminders, tasks, AREAS, HORIZONS, PROSPECT_STAGES, TASK_STATUSES } from "@/db/schema";
 
@@ -302,5 +304,15 @@ export async function createReminder(
       channel: "telegram",
     }).returning({ id: reminders.id });
     return r.id;
+  });
+}
+
+// ---------- Google Calendar ----------
+/** Desconectar: borra el refresh token cifrado y lo sincronizado. Los eventos en Google no se tocan. */
+export async function disconnectGoogle(): Promise<ActionResult> {
+  await requireSession();
+  return run(async () => {
+    await wipeGoogleData();
+    resetTokenCache();
   });
 }

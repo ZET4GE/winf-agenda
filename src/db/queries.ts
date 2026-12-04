@@ -1,9 +1,11 @@
 // Lecturas. Devuelven objetos planos. Solo para usar en servidor.
 import { and, asc, desc, eq, ilike, inArray, lt, lte, notInArray, or, sql, count } from "drizzle-orm";
 import { db } from "./index";
-import { goals, inboxItems, interactions, keyResults, prospects, tasks, PROSPECT_STAGES } from "./schema";
+import { calendarEvents, gcalSyncState, goals, inboxItems, interactions, keyResults, oauthTokens, prospects, tasks, PROSPECT_STAGES } from "./schema";
 import type { Task, Goal, KeyResult, Prospect, InboxItem } from "./schema";
 import { listKrsWithPace, type KrWithPace } from "./krs";
+import { TZDate } from "@date-fns/tz";
+import { addDays, parseISO } from "date-fns";
 import { todayStr, TZ } from "@/lib/dates";
 import type { TaskStatus, Stage, Area } from "./types";
 
@@ -124,3 +126,35 @@ export async function getPipelineSummary(): Promise<PipelineRow[]> {
   });
 }
 
+
+// ---------- Google Calendar ----------
+export type AgendaEvent = { id: string; title: string; startAt: Date | null; endAt: Date | null; allDay: boolean };
+
+/** Eventos de calendar_events que ocupan el día de hoy (zona de la app), por hora. Sin cancelados. */
+export async function getTodayEvents(): Promise<AgendaEvent[]> {
+  const d = parseISO(todayStr());
+  const from = new TZDate(d.getFullYear(), d.getMonth(), d.getDate(), TZ);
+  const n = addDays(d, 1);
+  const to = new TZDate(n.getFullYear(), n.getMonth(), n.getDate(), TZ);
+  const rows = await db.select().from(calendarEvents)
+    .where(and(
+      sql`${calendarEvents.status} is distinct from 'cancelled'`,
+      sql`${calendarEvents.startAt} is not null`,
+      sql`${calendarEvents.startAt} < ${to.toISOString()}::timestamptz`,
+      sql`coalesce(${calendarEvents.endAt}, ${calendarEvents.startAt}) > ${from.toISOString()}::timestamptz`,
+    ))
+    .orderBy(desc(calendarEvents.allDay), asc(calendarEvents.startAt));
+  return rows.map((r) => ({ id: r.id, title: r.title?.trim() || "(sin título)", startAt: r.startAt, endAt: r.endAt, allDay: r.allDay }));
+}
+
+export type GoogleStatus = { connected: boolean; lastSyncedAt: Date | null; lastError: string | null; events: number };
+
+export async function getGoogleStatus(): Promise<GoogleStatus> {
+  const [tok, states, ev] = await Promise.all([
+    db.select({ p: oauthTokens.provider }).from(oauthTokens).where(eq(oauthTokens.provider, "google")),
+    db.select().from(gcalSyncState),
+    db.select({ n: count() }).from(calendarEvents),
+  ]);
+  const primary = states.find((s) => s.gcalCalendarId === "primary");
+  return { connected: tok.length > 0, lastSyncedAt: primary?.lastSyncedAt ?? null, lastError: primary?.lastError ?? null, events: ev[0]?.n ?? 0 };
+}

@@ -50,6 +50,9 @@ if ! runuser -u postgres -- psql -tAc "select 1 from pg_roles where rolname='age
   } > /etc/agenda/agenda.env
   unset DBPASS
 fi
+# Variables nuevas para Google Calendar: se agregan solo si faltan (también en instalaciones existentes)
+grep -q '^APP_URL=' /etc/agenda/agenda.env || echo "APP_URL=https://agenda.winf.com.ar" >> /etc/agenda/agenda.env
+grep -q '^TOKEN_ENC_KEY=.\+' /etc/agenda/agenda.env || { sed -i '/^TOKEN_ENC_KEY=/d' /etc/agenda/agenda.env; echo "TOKEN_ENC_KEY=$(openssl rand -base64 32)" >> /etc/agenda/agenda.env; }
 # El hash bcrypt tiene '$': va entre comillas simples (systemd las quita, bash no expande)
 sed -i -E "s/^ADMIN_PASSWORD_HASH=([^'].+)$/ADMIN_PASSWORD_HASH='\\1'/" /etc/agenda/agenda.env
 chown root:agenda /etc/agenda/agenda.env && chmod 640 /etc/agenda/agenda.env

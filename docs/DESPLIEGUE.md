@@ -68,6 +68,23 @@ Notas:
 - Los services fijan `HOME=/var/lib/agenda` porque el CLI necesita un HOME escribible.
 - Cada llamada queda registrada en la tabla `ai_runs`.
 
+## Google Calendar (opcional)
+
+Sincroniza tu calendario principal hacia "Agenda de hoy" y refleja tareas agendadas y próximas acciones de prospectos en un calendario propio, "WINF Agenda". La sincronización corre en el worker cada 5 minutos, así que `agenda-worker` tiene que estar activo (hoy eso implica tener Telegram configurado).
+
+1. Entrá a https://console.cloud.google.com y creá un proyecto (ej: "WINF Agenda").
+2. APIs y servicios → Biblioteca → habilitá **Google Calendar API**.
+3. APIs y servicios → Pantalla de consentimiento de OAuth → tipo **External**. Completá nombre y mail, y agregá tu mail como **usuario de prueba**.
+4. Después **Publicar la app en producción** (botón "Publish app"). Importante: si queda en modo *Testing*, el refresh token **vence a los 7 días** y la sync se corta. Para uso personal no hace falta verificación: Google va a mostrar la advertencia "app no verificada" al conectar (Avanzado → Ir a WINF Agenda) y se acepta.
+5. Credenciales → Crear credenciales → **ID de cliente de OAuth**, tipo **Aplicación web**. En "URI de redireccionamiento autorizados" poné exactamente `https://agenda.winf.com.ar/api/google/callback`. Copiá el client id y el secret.
+6. `pct enter 109` y `agenda google`: pegá el client id y el secret (queda oculto). Reinicia web y worker.
+7. En la web: **Ajustes → Conectar** y aceptá los permisos.
+
+Notas:
+- `instalar.sh` agrega solas `APP_URL=https://agenda.winf.com.ar` y `TOKEN_ENC_KEY` (32 bytes en base64, cifra el refresh token en la base) al env si faltan. **No cambies ni pierdas `TOKEN_ENC_KEY`**: si cambia, hay que reconectar desde Ajustes.
+- **Desconectar** (Ajustes) borra el token y los eventos sincronizados; en Google no se borra nada.
+- Estado y último error: Ajustes. Corridas en la tabla `job_runs` (`gcal_sync`).
+
 ## Administración
 
 ```bash
@@ -76,6 +93,7 @@ agenda estado     # servicios + salud
 agenda logs       # últimos logs
 agenda backup     # backup ahora
 agenda ia         # token de Claude para la IA
+agenda google     # credenciales de Google Calendar
 ```
 
 ## Respaldo

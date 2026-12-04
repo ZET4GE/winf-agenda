@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { and, asc, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { getAlerts, getPipelineSummary, getToday, listGoals } from "@/db/queries";
+import { getAlerts, getPipelineSummary, getToday, getTodayEvents, listGoals } from "@/db/queries";
 import { prospects, tasks } from "@/db/schema";
 import { fmtDate, todayStr } from "@/lib/dates";
 import { ask } from "./cerebro";
@@ -19,9 +19,10 @@ const j = (v: unknown) => JSON.stringify(v);
 const d = (v: string | Date | null | undefined) => (v ? fmtDate(v, "dd/MM") : null);
 
 export async function dailyDigestAi(): Promise<string | null> {
-  const [today, alerts] = await Promise.all([getToday(), getAlerts()]);
+  const [today, alerts, events] = await Promise.all([getToday(), getAlerts(), getTodayEvents()]);
   const data = {
     hoy: fmtDate(today.date, "EEEE dd/MM"),
+    eventosDeHoy: events.map((e) => ({ hora: e.allDay ? "todo el día" : fmtDate(e.startAt, "HH:mm"), titulo: e.title })),
     atrasadas: today.overdue.map((t) => ({ titulo: t.title, vencia: d(t.dueDate), area: t.area })),
     paraHoy: today.dueToday.map((t) => ({ titulo: t.title, area: t.area, prioridad: t.priority })),
     enCurso: today.doing.map((t) => t.title),
@@ -40,6 +41,7 @@ export async function dailyDigestAi(): Promise<string | null> {
     "2) <b>Atrasadas</b>: las más importantes, cada una con un próximo paso concreto (si no hay, omití la sección).",
     "3) <b>Para contactar</b>: prospectos a contactar hoy; por cada uno un texto sugerido de WhatsApp entre comillas, breve y natural (si no hay, omití).",
     "4) <b>KR atrasado</b>: solo 1 (el más atrasado) y qué hacer hoy para recuperarlo (si ninguno está atrasado, omití).",
+    "5) Si hay eventosDeHoy, mencionalos con su hora (en <b>Prioridades de hoy</b> o en una sección <b>Agenda</b> corta) y no propongas prioridades que choquen con ellos.",
     "Si no hay nada pendiente, decilo en una línea.",
     `<datos>\n${j(data)}\n</datos>`,
   ].join("\n");

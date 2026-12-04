@@ -2,7 +2,8 @@
 import { Bot, InlineKeyboard, type Context } from "grammy";
 import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { getToday, listTasks, listKrsWithPace } from "@/db/queries";
+import { getToday, getTodayEvents, listTasks, listKrsWithPace } from "@/db/queries";
+import { googleNeedsFirstSync, runGoogleSync } from "@/lib/google/sync";
 import { inboxItems, interactions, jobRuns, keyResults, krCheckins, prospects, reminders, tasks } from "@/db/schema";
 import { fmtDate, nowTz, todayStr } from "@/lib/dates";
 import { format, getISODay, getISOWeek, getISOWeekYear } from "date-fns";
@@ -54,8 +55,9 @@ function doneKeyboard(list: { id: string; title: string }[]): Kb {
 }
 
 async function buildToday(withKr: boolean): Promise<{ text: string; kb: Kb; data: Awaited<ReturnType<typeof getToday>> }> {
-  const d = await getToday();
+  const [d, events] = await Promise.all([getToday(), getTodayEvents()]);
   const blocks: string[] = [`<b>Hoy ${fmtDate(d.date, "dd/MM")}</b>`];
+  if (events.length) blocks.push(`<b>Agenda de hoy</b>\n${events.map((e) => `• ${e.allDay ? "todo el día" : fmtDate(e.startAt, "HH:mm")} ${h(e.title)}`).join("\n")}`);
   if (d.overdue.length) blocks.push(`<b>Vencidas</b>\n${d.overdue.map(taskLine).join("\n")}`);
   if (d.dueToday.length) blocks.push(`<b>Para hoy</b>\n${d.dueToday.map(taskLine).join("\n")}`);
   if (d.prospectsDue.length) blocks.push(`<b>Prospectos con acción</b>\n${d.prospectsDue.map((p) => prospectLine(p)).join("\n")}`);
@@ -401,10 +403,36 @@ async function dailyDigest() {
   }
 }
 
+// Google Calendar: cada 5 min, o enseguida si recién se conectó. Aparte del tick para no demorar recordatorios.
+let lastGcal = 0;
+let gcalBusy = false;
+let lastGcalLog = 0;
+async function gcalTick() {
+  if (gcalBusy) return;
+  if (Date.now() - lastGcal < 5 * 60_000 && !(await googleNeedsFirstSync())) return;
+  gcalBusy = true;
+  lastGcal = Date.now();
+  try {
+    const r = await runGoogleSync();
+    if (r.skipped) return;
+    // job_runs solo si hubo cambios, error, o como latido cada hora (evita 288 filas por día)
+    if (r.changes || r.error || Date.now() - lastGcalLog >= 3600_000) {
+      lastGcalLog = Date.now();
+      await recordJob("gcal_sync", r.error ? "error" : "ok", { changes: r.changes }, r.error);
+    }
+    if (r.changes || r.error) log(`google calendar: ${r.changes} cambios${r.error ? `, error: ${r.error}` : ""}`);
+  } catch (e) {
+    log("google calendar falló:", e instanceof Error ? e.message : e);
+  } finally {
+    gcalBusy = false;
+  }
+}
+
 let lastBeat = 0;
 async function tick() {
   if (ticking) return;
   ticking = true;
+  void gcalTick();
   try {
     await sendReminders();
     await dailyDigest();
