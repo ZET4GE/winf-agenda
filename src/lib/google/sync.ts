@@ -2,7 +2,7 @@
 //  - Google -> app: calendario `primary` (solo lectura) hacia calendar_events, incremental con syncToken (410 => sync completa).
 //  - App -> Google: calendario "WINF Agenda" (se crea si no existe) refleja tareas agendadas y próximas acciones de prospectos.
 //  - Google -> app sobre "WINF Agenda": si movés el evento en Google, se actualizan las fechas; gana el `updated` más reciente.
-import { and, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { addDays, subDays } from "date-fns";
 import { db } from "@/db";
 import { calendarEvents, gcalSyncState, oauthTokens, prospects, tasks } from "@/db/schema";
@@ -38,6 +38,16 @@ async function setState(id: string, v: { syncToken?: string | null; lastSyncedAt
 export async function googleNeedsFirstSync(): Promise<boolean> {
   const [t] = await db.select({ p: oauthTokens.provider }).from(oauthTokens).where(eq(oauthTokens.provider, "google"));
   return Boolean(t) && !(await getState(PRIMARY));
+}
+
+/** ¿Hay tareas agendadas abiertas que todavía no tienen evento sincronizado? (dispara un sync al minuto) */
+export async function googleHasUnsyncedTasks(): Promise<boolean> {
+  const [t] = await db.select({ p: oauthTokens.provider }).from(oauthTokens).where(eq(oauthTokens.provider, "google"));
+  if (!t) return false;
+  const rows = await db.select({ id: tasks.id }).from(tasks)
+    .where(and(isNotNull(tasks.scheduledStart), inArray(tasks.status, ["todo", "doing", "waiting"]),
+      sql`not exists (select 1 from ${calendarEvents} where ${calendarEvents.taskId} = ${tasks.id})`)).limit(1);
+  return rows.length > 0;
 }
 
 // ---------- descarga incremental ----------

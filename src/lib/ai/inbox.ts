@@ -3,11 +3,11 @@ import { and, asc, eq, ilike, inArray } from "drizzle-orm";
 import { addDays, format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { db } from "@/db";
-import { inboxItems, interactions, prospects, tasks } from "@/db/schema";
+import { inboxItems, interactions, oauthTokens, prospects, reminders, tasks } from "@/db/schema";
 import { todayStr } from "@/lib/dates";
 import { ask, AiError } from "./cerebro";
 import { buildTriagePrompt, TRIAGE_SYSTEM } from "./triage";
-import { describeAction, normalizePhone, readProposal, triageSchema, type TriageAction, type TriageResult } from "./proposal";
+import { describeAction, normalizePhone, planSchedule, readProposal, triageSchema, type TriageAction, type TriageResult } from "./proposal";
 
 export { describeProposal, KIND_LABEL, readProposal } from "./proposal";
 
@@ -67,6 +67,7 @@ export async function applyInboxProposal(inboxId: string, mode: "confirm" | "not
     const today = todayStr();
     const made = new Map<string, ProspectRow>(); // empresa (minúsculas) → prospecto tocado en esta propuesta
     const done: string[] = [];
+    let gcal: boolean | undefined;
     const resolve = async (name: string | null | undefined) => {
       const k = name?.trim().toLowerCase();
       if (!k) return null;
@@ -116,15 +117,21 @@ export async function applyInboxProposal(inboxId: string, mode: "confirm" | "not
       } else {
         const pr = await resolve(a.prospectCompany);
         const due = a.dueDate ?? today;
-        await tx.insert(tasks).values({
+        const sch = a.time ? planSchedule(due, a.time, a.durationMin) : null;
+        const [task] = await tx.insert(tasks).values({
           title: a.title.slice(0, 300), notes: a.summary ?? null, dueDate: due,
           priority: a.priority ?? 2, area: a.area ?? "comercial", prospectId: pr?.id ?? null,
-        });
+          scheduledStart: sch?.start ?? null, scheduledEnd: sch?.end ?? null,
+        }).returning({ id: tasks.id });
+        if (sch?.remindAt) {
+          await tx.insert(reminders).values({ taskId: task.id, remindAt: sch.remindAt, message: `${a.title.slice(0, 280)} (${a.time})`, channel: "telegram" });
+        }
+        if (sch) gcal ??= (await tx.select({ p: oauthTokens.provider }).from(oauthTokens).where(eq(oauthTokens.provider, "google"))).length > 0;
         // La acción con fecha (o el prospecto recién creado) queda como próxima acción del prospecto
         if (pr && (a.dueDate || made.has(pr.company.toLowerCase()))) {
           await tx.update(prospects).set({ nextAction: a.title.slice(0, 300), nextActionAt: at9(due), updatedAt: new Date() }).where(eq(prospects.id, pr.id));
         }
-        done.push(describeAction(a, today));
+        done.push(describeAction(a, today, { remindAt: sch?.remindAt, gcal: Boolean(sch && gcal) }));
       }
     }
     return { ok: true as const, message: done.join(" · ") };

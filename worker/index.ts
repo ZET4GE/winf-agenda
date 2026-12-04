@@ -3,7 +3,7 @@ import { Bot, InlineKeyboard, type Context } from "grammy";
 import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getToday, getTodayEvents, listTasks, listKrsWithPace } from "@/db/queries";
-import { googleNeedsFirstSync, runGoogleSync } from "@/lib/google/sync";
+import { googleHasUnsyncedTasks, googleNeedsFirstSync, runGoogleSync } from "@/lib/google/sync";
 import { inboxItems, interactions, jobRuns, keyResults, krCheckins, prospects, reminders, tasks } from "@/db/schema";
 import { fmtDate, nowTz, todayStr } from "@/lib/dates";
 import { format, getISODay, getISOWeek, getISOWeekYear } from "date-fns";
@@ -409,7 +409,8 @@ let gcalBusy = false;
 let lastGcalLog = 0;
 async function gcalTick() {
   if (gcalBusy) return;
-  if (Date.now() - lastGcal < 5 * 60_000 && !(await googleNeedsFirstSync())) return;
+  const sinceLast = Date.now() - lastGcal;
+  if (sinceLast < 5 * 60_000 && !(await googleNeedsFirstSync()) && !(sinceLast >= 55_000 && (await googleHasUnsyncedTasks()))) return;
   gcalBusy = true;
   lastGcal = Date.now();
   try {
