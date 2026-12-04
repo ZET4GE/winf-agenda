@@ -7,14 +7,14 @@ import { inboxItems, interactions, prospects, tasks } from "@/db/schema";
 import { todayStr } from "@/lib/dates";
 import { ask, AiError } from "./cerebro";
 import { buildTriagePrompt, TRIAGE_SYSTEM } from "./triage";
-import { readProposal, triageSchema, type TriageProposal } from "./proposal";
+import { describeAction, normalizePhone, readProposal, triageSchema, type TriageAction, type TriageResult } from "./proposal";
 
 export { describeProposal, KIND_LABEL, readProposal } from "./proposal";
 
 export const escapeLike = (s: string) => s.replace(/[%_\\]/g, (c) => "\\" + c);
 
 /** Clasifica un ítem 'new' y guarda la propuesta (status 'proposed'). null = sin IA o falló (queda 'new'). */
-export async function triageInbox(inboxId: string): Promise<TriageProposal | null> {
+export async function triageInbox(inboxId: string): Promise<TriageResult | null> {
   try {
     const [item] = await db.select().from(inboxItems).where(and(eq(inboxItems.id, inboxId), eq(inboxItems.status, "new")));
     const text = item?.rawText ?? item?.transcript;
@@ -36,16 +36,22 @@ export async function triageInbox(inboxId: string): Promise<TriageProposal | nul
   }
 }
 
-export async function findProspect(company: string | undefined | null) {
+type ProspectRow = { id: string; company: string; contactName: string | null; phone: string | null; city: string | null; industry: string | null };
+const prospectCols = { id: prospects.id, company: prospects.company, contactName: prospects.contactName, phone: prospects.phone, city: prospects.city, industry: prospects.industry };
+
+/** Busca una empresa del pipeline: exacta (ILIKE) o, si hay una sola, por coincidencia parcial. */
+export async function findProspect(company: string | undefined | null, conn: Pick<typeof db, "select"> = db): Promise<ProspectRow | null> {
   const c = company?.trim();
   if (!c) return null;
-  const exact = await db.select({ id: prospects.id, company: prospects.company }).from(prospects).where(ilike(prospects.company, escapeLike(c))).limit(2);
-  if (exact.length === 1) return exact[0];
-  const like = await db.select({ id: prospects.id, company: prospects.company }).from(prospects).where(ilike(prospects.company, `%${escapeLike(c)}%`)).limit(2);
+  const exact = await conn.select(prospectCols).from(prospects).where(ilike(prospects.company, escapeLike(c))).limit(2);
+  if (exact.length >= 1) return exact[0];
+  const like = await conn.select(prospectCols).from(prospects).where(ilike(prospects.company, `%${escapeLike(c)}%`)).limit(2);
   return like.length === 1 ? like[0] : null;
 }
 
 export type ApplyResult = { ok: true; message: string } | { ok: false; error: string };
+
+const at9 = (d: string) => new Date(`${d}T09:00:00-03:00`);
 
 /** Ejecuta la propuesta (mode 'confirm') o solo archiva como nota (mode 'note'). Reclama el ítem de forma atómica. */
 export async function applyInboxProposal(inboxId: string, mode: "confirm" | "note"): Promise<ApplyResult> {
@@ -54,28 +60,73 @@ export async function applyInboxProposal(inboxId: string, mode: "confirm" | "not
       .where(and(eq(inboxItems.id, inboxId), inArray(inboxItems.status, ["new", "proposed"]))).returning();
     if (!item) return { ok: false as const, error: "Ya estaba procesado." };
     const raw = (item.rawText ?? item.transcript ?? "").trim();
-    const p = readProposal(item.aiProposal);
-    if (mode === "note" || !p || p.kind === "note") return { ok: true as const, message: "Guardado como nota." };
+    const proposal = readProposal(item.aiProposal);
+    const actions = proposal?.actions.filter((a) => a.kind !== "note") ?? [];
+    if (mode === "note" || !actions.length) return { ok: true as const, message: "Guardado como nota." };
 
-    if (p.kind === "task" || p.kind === "interaction") {
-      const pr = await findProspect(p.prospectCompany);
-      if (p.kind === "interaction" && pr) {
-        await tx.insert(interactions).values({ prospectId: pr.id, kind: "note", summary: (p.summary || p.title || raw).slice(0, 5000) });
-        return { ok: true as const, message: `Interacción registrada en ${pr.company}.` };
+    const today = todayStr();
+    const made = new Map<string, ProspectRow>(); // empresa (minúsculas) → prospecto tocado en esta propuesta
+    const done: string[] = [];
+    const resolve = async (name: string | null | undefined) => {
+      const k = name?.trim().toLowerCase();
+      if (!k) return null;
+      return made.get(k) ?? (await findProspect(name, tx));
+    };
+    // Completa contacto/teléfono/ciudad/rubro solo si faltan
+    const fill = async (pr: ProspectRow, a: TriageAction) => {
+      const patch: Partial<typeof prospects.$inferInsert> = {};
+      if (!pr.contactName && a.contactName) patch.contactName = a.contactName;
+      if (!pr.phone && normalizePhone(a.phone)) patch.phone = normalizePhone(a.phone);
+      if (!pr.city && a.city) patch.city = a.city;
+      if (!pr.industry && a.industry) patch.industry = a.industry;
+      if (Object.keys(patch).length) await tx.update(prospects).set({ ...patch, updatedAt: new Date() }).where(eq(prospects.id, pr.id));
+      return { ...pr, ...patch } as ProspectRow;
+    };
+
+    for (const a of actions) {
+      if (a.kind === "prospect") {
+        const company = (a.prospectCompany || a.title).slice(0, 200);
+        const phone = normalizePhone(a.phone);
+        let pr = await resolve(company);
+        if (pr) {
+          pr = await fill(pr, a);
+          done.push(`Prospecto: ${pr.company} (ya existía${pr.contactName || pr.phone ? `; ${[pr.contactName, pr.phone].filter(Boolean).join(", ")}` : ""})`);
+        } else {
+          const [row] = await tx.insert(prospects).values({
+            company, contactName: a.contactName ?? null, phone, city: a.city ?? null, industry: a.industry ?? null,
+            need: a.summary ?? raw.slice(0, 2000), source: "bandeja",
+            nextAction: "Primer contacto", nextActionAt: at9(format(addDays(parseISO(today), 1), "yyyy-MM-dd")),
+          }).returning(prospectCols);
+          pr = row;
+          const c = [a.contactName, phone].filter(Boolean).join(", ");
+          done.push(`Prospecto: ${company}${c ? ` (${c})` : ""}`);
+        }
+        made.set(company.toLowerCase(), pr);
+        if (a.prospectCompany) made.set(a.prospectCompany.toLowerCase(), pr);
+      } else if (a.kind === "interaction") {
+        const pr = await resolve(a.prospectCompany);
+        if (pr) {
+          await tx.insert(interactions).values({ prospectId: pr.id, kind: "note", summary: (a.summary || a.title || raw).slice(0, 5000) });
+          await tx.update(prospects).set({ lastContactAt: new Date(), updatedAt: new Date() }).where(eq(prospects.id, pr.id));
+          done.push(`Interacción: ${pr.company}`);
+        } else {
+          await tx.insert(tasks).values({ title: a.title.slice(0, 300), notes: a.summary ?? null, dueDate: a.dueDate ?? today, priority: a.priority ?? 2, area: a.area ?? "comercial" });
+          done.push(`${describeAction({ ...a, kind: "task" }, today)} (no encontré la empresa)`);
+        }
+      } else {
+        const pr = await resolve(a.prospectCompany);
+        const due = a.dueDate ?? today;
+        await tx.insert(tasks).values({
+          title: a.title.slice(0, 300), notes: a.summary ?? null, dueDate: due,
+          priority: a.priority ?? 2, area: a.area ?? "comercial", prospectId: pr?.id ?? null,
+        });
+        // La acción con fecha (o el prospecto recién creado) queda como próxima acción del prospecto
+        if (pr && (a.dueDate || made.has(pr.company.toLowerCase()))) {
+          await tx.update(prospects).set({ nextAction: a.title.slice(0, 300), nextActionAt: at9(due), updatedAt: new Date() }).where(eq(prospects.id, pr.id));
+        }
+        done.push(describeAction(a, today));
       }
-      await tx.insert(tasks).values({
-        title: p.title.slice(0, 300), notes: p.summary ?? null, dueDate: p.dueDate ?? null,
-        priority: p.priority ?? 2, area: p.area ?? "comercial", prospectId: pr?.id ?? null,
-      });
-      return { ok: true as const, message: p.kind === "interaction" ? "No encontré esa empresa: la dejé como tarea." : "Tarea creada." };
     }
-    // prospect
-    const company = (p.prospectCompany || p.title).slice(0, 200);
-    const nextAction = "Primer contacto";
-    const nextActionAt = new Date(`${format(addDays(parseISO(todayStr()), 1), "yyyy-MM-dd")}T09:00:00-03:00`);
-    const [ex] = await tx.select({ id: prospects.id }).from(prospects).where(ilike(prospects.company, escapeLike(company))).limit(1);
-    if (ex) return { ok: true as const, message: `${company} ya existe en el pipeline.` };
-    await tx.insert(prospects).values({ company, need: p.summary ?? raw.slice(0, 2000), source: "bandeja", nextAction, nextActionAt });
-    return { ok: true as const, message: `Prospecto creado: ${company}.` };
+    return { ok: true as const, message: done.join(" · ") };
   });
 }

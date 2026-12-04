@@ -69,7 +69,7 @@ export function InboxList({ items }: { items: InboxItem[] }) {
           <li key={i.id}>
             <Card className="space-y-3">
               <p className="whitespace-pre-line text-[15px] leading-relaxed">{i.rawText ?? i.transcript}</p>
-              {proposalOf(i) && <p className="rounded-md bg-obsidiana px-3 py-2 text-[13px] text-niebla"><span className="font-mono text-[12px] text-tenue">IA propone · </span>{describeProposal(proposalOf(i)!)}</p>}
+              {proposalOf(i) && <p className="whitespace-pre-line rounded-md bg-obsidiana px-3 py-2 text-[13px] text-niebla"><span className="font-mono text-[12px] text-tenue">IA propone · </span>{describeProposal(proposalOf(i)!)}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <Badge>{SOURCES[i.source] ?? i.source}</Badge>
                 <span className="font-mono text-[12px] text-tenue">{agoLabel(i.createdAt)}</span>

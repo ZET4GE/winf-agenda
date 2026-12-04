@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { _testing, AiError, ask, extractJson, parseCliOutput, aiConfigured } from "./cerebro";
 import { buildTriagePrompt, parseTriage } from "./triage";
+import { describeProposal, normalizePhone, readProposal } from "./proposal";
 import { sanitizeTelegramHtml } from "./format";
 import { nextStepsSchema } from "./jobs";
 
@@ -11,22 +12,47 @@ afterEach(() => {
 });
 
 describe("parseTriage", () => {
-  it("acepta un JSON válido y limpia nulls", () => {
-    const p = parseTriage('{"kind":"task","title":"Llamar a Juan","dueDate":"2026-12-05","priority":1,"area":null,"prospectCompany":null,"summary":null}');
-    expect(p).toMatchObject({ kind: "task", title: "Llamar a Juan", dueDate: "2026-12-05", priority: 1 });
-    expect(p.area).toBeUndefined();
+  it("acepta una lista de acciones y limpia nulls", () => {
+    const p = parseTriage('{"actions":[{"kind":"task","title":"Llamar a Juan","dueDate":"2026-12-05","priority":1,"area":null,"prospectCompany":null,"summary":null}]}');
+    expect(p.actions).toHaveLength(1);
+    expect(p.actions[0]).toMatchObject({ kind: "task", title: "Llamar a Juan", dueDate: "2026-12-05", priority: 1 });
+    expect(p.actions[0].area).toBeUndefined();
+  });
+  it("acepta el formato viejo de objeto único", () => {
+    const p = parseTriage('{"kind":"prospect","title":"Ferretería Sur","prospectCompany":"Ferretería Sur"}');
+    expect(p.actions).toEqual([expect.objectContaining({ kind: "prospect", title: "Ferretería Sur" })]);
+    expect(readProposal({ kind: "note", title: "x" })?.actions[0].kind).toBe("note");
   });
   it("tolera texto y ```json alrededor", () => {
-    const p = parseTriage('Claro, acá va:\n```json\n{"kind":"prospect","title":"Ferretería Sur","prospectCompany":"Ferretería Sur"}\n```\nListo.');
-    expect(p.kind).toBe("prospect");
+    const p = parseTriage('Claro:\n```json\n{"actions":[{"kind":"prospect","title":"Ferretería Sur"}]}\n```\nListo.');
+    expect(p.actions[0].kind).toBe("prospect");
   });
-  it("rechaza kind inválido, fecha mal formada y título vacío", () => {
-    expect(() => parseTriage('{"kind":"otra","title":"x"}')).toThrow(AiError);
-    expect(() => parseTriage('{"kind":"task","title":"x","dueDate":"mañana"}')).toThrow(AiError);
-    expect(() => parseTriage('{"kind":"task","title":""}')).toThrow(AiError);
+  it("rechaza kind inválido, fecha mal formada, título vacío, 0 o más de 3 acciones", () => {
+    expect(() => parseTriage('{"actions":[{"kind":"otra","title":"x"}]}')).toThrow(AiError);
+    expect(() => parseTriage('{"actions":[{"kind":"task","title":"x","dueDate":"mañana"}]}')).toThrow(AiError);
+    expect(() => parseTriage('{"actions":[{"kind":"task","title":""}]}')).toThrow(AiError);
+    expect(() => parseTriage('{"actions":[]}')).toThrow(AiError);
+    const t = '{"kind":"task","title":"x"}';
+    expect(() => parseTriage(`{"actions":[${[t, t, t, t].join(",")}]}`)).toThrow(AiError);
   });
   it("rechaza texto sin JSON", () => {
     expect(() => parseTriage("no sé qué hacer")).toThrow(AiError);
+  });
+});
+
+describe("normalizePhone", () => {
+  it("normaliza a +54", () => {
+    expect(normalizePhone("+54 9 3517 02-9561")).toBe("+5493517029561");
+    expect(normalizePhone("3517 029561")).toBe("+5493517029561");
+    expect(normalizePhone("03562-15-123456")).toBe("+5493562123456");
+    expect(normalizePhone("123")).toBeNull();
+  });
+});
+
+describe("describeProposal", () => {
+  it("una línea por acción", () => {
+    const p = parseTriage('{"actions":[{"kind":"prospect","title":"x","prospectCompany":"Ansenuza","contactName":"Adrian","phone":"3517029561"},{"kind":"task","title":"Mandar mensaje a Adrian","prospectCompany":"Ansenuza"}]}');
+    expect(describeProposal(p, "2026-12-04")).toBe("Prospecto: Ansenuza (Adrian, +5493517029561)\nTarea: Mandar mensaje a Adrian, hoy");
   });
 });
 
@@ -72,10 +98,10 @@ describe("ask", () => {
   it("usa el proveedor, valida JSON y registra la corrida", async () => {
     const log = vi.fn(async () => {});
     _testing.setRunLogger(log);
-    _testing.setProvider(async () => ({ text: '{"kind":"note","title":"algo"}', inputTokens: 3, outputTokens: 4, costUsd: 0.002 }));
+    _testing.setProvider(async () => ({ text: '{"actions":[{"kind":"note","title":"algo"}]}', inputTokens: 3, outputTokens: 4, costUsd: 0.002 }));
     const { triageSchema } = await import("./proposal");
     const r = await ask({ kind: "triage", model: "haiku", system: "s", prompt: "p", json: triageSchema });
-    expect(r?.data?.kind).toBe("note");
+    expect(r?.data?.actions[0].kind).toBe("note");
     expect(log).toHaveBeenCalledWith(expect.objectContaining({ kind: "triage", model: "haiku", inputTokens: 3, costUsd: 0.002 }));
   });
   it("reintenta una vez ante error pasajero", async () => {

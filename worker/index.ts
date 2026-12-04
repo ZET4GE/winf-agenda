@@ -205,7 +205,7 @@ bot.on("message:text", async (ctx) => {
     const p = await triageInbox(row.id);
     if (!p) { await bot.api.editMessageText(chatId, msgId, "Anotado en la bandeja", { reply_markup: kb }).catch(() => {}); return; }
     const pk = new InlineKeyboard().text("Confirmar", `ia:ok:${row.id}`).text("Solo nota", `ia:note:${row.id}`).text("Descartar", `ia:no:${row.id}`);
-    await bot.api.editMessageText(chatId, msgId, `<b>Propuesta</b>\n${h(describeProposal(p))}${p.summary ? `\n<i>${h(truncate(p.summary, 300))}</i>` : ""}`, { ...HTML, reply_markup: pk }).catch(() => {});
+    await bot.api.editMessageText(chatId, msgId, `<b>Propuesta</b>\n${h(describeProposal(p, todayStr()))}`, { ...HTML, reply_markup: pk }).catch(() => {});
   })();
 });
 
