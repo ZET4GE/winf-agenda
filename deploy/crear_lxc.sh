@@ -1,8 +1,8 @@
 #!/bin/bash
-# Correr EN el host Proxmox. Crea el CT 108 "agenda" (sin privilegios, sin puertos públicos).
-# Idempotente: si el 108 ya existe, no toca nada.
+# Correr EN el host Proxmox. Crea el CT 109 "agenda" (sin privilegios, sin puertos públicos).
+# Idempotente: si el 109 ya existe, no toca nada.
 set -euo pipefail
-ID=108
+ID=109
 IP=192.168.120.113
 if pct status $ID >/dev/null 2>&1; then echo "El CT $ID ya existe; no toco nada."; exit 0; fi
 if ping -c1 -W1 $IP >/dev/null 2>&1; then echo "La IP $IP está en uso. Cambiala arriba y volvé a correr."; exit 1; fi

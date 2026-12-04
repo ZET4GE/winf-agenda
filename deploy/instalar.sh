@@ -1,5 +1,5 @@
 #!/bin/bash
-# Correr DENTRO del CT 108 como root, con /tmp/agenda.tgz ya copiado.
+# Correr DENTRO del CT 109 como root, con /tmp/agenda.tgz ya copiado.
 # Se puede repetir: actualiza el código, conserva datos, .env y backups.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -17,7 +17,7 @@ if ! command -v cloudflared >/dev/null; then
   echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" > /etc/apt/sources.list.d/cloudflared.list
   apt-get update -qq && apt-get install -y -qq cloudflared >/dev/null
 fi
-# Sin servicios entrantes: al CT se entra con `pct enter 108`
+# Sin servicios entrantes: al CT se entra con `pct enter 109`
 systemctl disable --now ssh.service ssh.socket 2>/dev/null || true
 systemctl disable --now postfix 2>/dev/null || true
 

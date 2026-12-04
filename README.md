@@ -44,7 +44,7 @@ docs/             diseño, seguridad, despliegue, arquitectura y manual
 - [Arquitectura](docs/ARQUITECTURA.md): componentes, flujo de datos y decisiones.
 - [Diseño UX/UI](docs/DISENO.md): principios, pantallas y sistema visual.
 - [Seguridad](docs/SEGURIDAD.md): modelo de amenazas, controles y hallazgos.
-- [Despliegue](docs/DESPLIEGUE.md): cómo llevarla al CT 108 en Proxmox.
+- [Despliegue](docs/DESPLIEGUE.md): cómo llevarla al CT 109 en Proxmox.
 
 ## Estado por fases
 

@@ -4,7 +4,7 @@ Mismo esquema que el panel de contenido (CT 107): un CT sin privilegios, sin SSH
 
 | Dato | Valor |
 | --- | --- |
-| CT | 108 `agenda`, Debian 13, 2 vCPU, 2 GB RAM, 12 GB disco |
+| CT | 109 `agenda`, Debian 13, 2 vCPU, 2 GB RAM, 12 GB disco |
 | IP | 192.168.120.113 (cambiala en `deploy/crear_lxc.sh` si está ocupada) |
 | App | Next.js en 127.0.0.1:3000 (`agenda.service`, usuario `agenda`) |
 | Base | Postgres local, solo 127.0.0.1 |
@@ -32,7 +32,7 @@ La primera vez instala Node 22, Postgres y cloudflared, crea la base con una con
 ## 3. Contraseña del panel (una vez)
 
 ```bash
-pct enter 108
+pct enter 109
 agenda contrasena      # mínimo 12 caracteres; también cierra todas las sesiones
 ```
 
@@ -49,7 +49,7 @@ Zero Trust → Access → Applications → Self-hosted, dominio `agenda.winf.com
 ## Administración
 
 ```bash
-pct enter 108
+pct enter 109
 agenda estado     # servicios + salud
 agenda logs       # últimos logs
 agenda backup     # backup ahora
@@ -58,5 +58,5 @@ agenda backup     # backup ahora
 ## Respaldo
 
 - **Código:** el repo privado `ZET4GE/winf-agenda` en GitHub.
-- **Datos:** `pg_dump` diario dentro del CT, incluido en el vzdump del CT. Cuando sumes el disco nuevo, programá vzdump del CT 108 hacia ese disco (Datacenter → Backup).
+- **Datos:** `pg_dump` diario dentro del CT, incluido en el vzdump del CT. Cuando sumes el disco nuevo, programá vzdump del CT 109 hacia ese disco (Datacenter → Backup).
 - Restaurar: `gunzip -c agenda_FECHA.sql.gz | runuser -u postgres -- psql agenda`.
