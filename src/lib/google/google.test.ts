@@ -284,6 +284,24 @@ describe("runGoogleSync (Google falso)", () => {
     expect((store.get(id)!.start as { dateTime: string }).dateTime).toBe("2026-12-13T13:00:00.000Z");
   });
 
+  it("prospecto con tarea abierta agendada: sin evento propio, y el duplicado existente se borra", async () => {
+    const [p2] = await db.insert(prospects).values({ company: `${TAG} Corralón`, city: TAG, nextAction: "Llamar", nextActionAt: new Date("2026-12-12T12:00:00Z") }).returning({ id: prospects.id });
+    const pe = eventIdFor("prospect", p2.id);
+    winfItems = [];
+    await run();
+    expect(store.has(pe)).toBe(true); // sin tarea, el prospecto sí tiene evento
+    const [t2] = await db.insert(tasks).values({ title: `${TAG} llamar corralón`, prospectId: p2.id, scheduledStart: new Date("2026-12-12T13:00:00Z") }).returning({ id: tasks.id });
+    await run();
+    expect(calls.some((c) => c.method === "DELETE" && c.path.endsWith(`/${pe}`))).toBe(true);
+    expect(store.has(pe)).toBe(false);
+    expect(store.has(eventIdFor("task", t2.id))).toBe(true);
+    await run(); // no lo vuelve a crear
+    expect(calls.some((c) => c.method === "POST" && String(c.body?.id) === pe)).toBe(false);
+    await db.delete(tasks).where(eq(tasks.id, t2.id));
+    await db.delete(prospects).where(eq(prospects.id, p2.id));
+    await run();
+  });
+
   it("tarea completada o prospecto ganado => se borra el evento", async () => {
     await db.update(tasks).set({ status: "done" }).where(eq(tasks.id, taskId));
     await db.update(prospects).set({ stage: "won" }).where(eq(prospects.id, prospectId));

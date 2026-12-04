@@ -218,7 +218,9 @@ async function pushWinf(token: string, cal: string): Promise<{ changes: number; 
     db.select().from(prospects).where(and(isNotNull(prospects.nextActionAt), notInArray(prospects.stage, ["won", "lost"]))),
     db.select().from(calendarEvents).where(eq(calendarEvents.gcalCalendarId, cal)),
   ]);
-  const desired = [...taskRows.map((t) => taskToEvent(t, TZ)), ...prospectRows.map((p) => prospectToEvent(p, TZ))].filter((d): d is DesiredEvent => d !== null);
+  // Un prospecto con tarea abierta agendada ya está representado por la tarea: no se duplica su evento
+  const withTask = new Set(taskRows.map((t) => t.prospectId).filter((x): x is string => Boolean(x)));
+  const desired = [...taskRows.map((t) => taskToEvent(t, TZ)), ...prospectRows.filter((p) => !withTask.has(p.id)).map((p) => prospectToEvent(p, TZ))].filter((d): d is DesiredEvent => d !== null);
   const rowById = new Map(rows.map((r) => [r.gcalEventId, r]));
   const want = new Set(desired.map((d) => d.eventId));
   let changes = 0;

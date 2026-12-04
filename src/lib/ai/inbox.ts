@@ -129,7 +129,7 @@ export async function applyInboxProposal(inboxId: string, mode: "confirm" | "not
         if (sch) gcal ??= (await tx.select({ p: oauthTokens.provider }).from(oauthTokens).where(eq(oauthTokens.provider, "google"))).length > 0;
         // La acción con fecha (o el prospecto recién creado) queda como próxima acción del prospecto
         if (pr && (a.dueDate || made.has(pr.company.toLowerCase()))) {
-          await tx.update(prospects).set({ nextAction: a.title.slice(0, 300), nextActionAt: at9(due), updatedAt: new Date() }).where(eq(prospects.id, pr.id));
+          await tx.update(prospects).set({ nextAction: a.title.slice(0, 300), nextActionAt: sch?.start ?? at9(due), updatedAt: new Date() }).where(eq(prospects.id, pr.id));
         }
         done.push(describeAction(a, today, { remindAt: sch?.remindAt, gcal: Boolean(sch && gcal) }));
       }

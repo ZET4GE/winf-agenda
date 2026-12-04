@@ -100,6 +100,15 @@ describe("tarea con hora", () => {
     expect(r.ok && r.message).toMatch(/^Tarea: Hablar con Fernando .* Marketplace · \S+ 05\/12 08:00 · recordatorio 07:45/);
   });
 
+  it("tarea con hora vinculada a prospecto: next_action_at = scheduled_start (no 09:00)", async () => {
+    const [pr] = await db.insert(prospects).values({ company: "Corralón Zzcorralon SRL", city: "zz-test" }).returning({ id: prospects.id });
+    try {
+      await run({ kind: "task", title: T, time: "10:00", dueDate: "2099-12-05", prospectCompany: "Corralón Zzcorralon SRL" });
+      const [p] = await db.select().from(prospects).where(eq(prospects.id, pr.id));
+      expect(p.nextActionAt?.toISOString()).toBe("2099-12-05T13:00:00.000Z");
+    } finally { await cleanT(); await db.delete(prospects).where(eq(prospects.id, pr.id)); }
+  });
+
   it("sin hora: sin scheduled_start ni recordatorio", async () => {
     const { r, t, rem } = await run({ kind: "task", title: T, dueDate: "2099-12-05" });
     expect(t.scheduledStart).toBeNull();
