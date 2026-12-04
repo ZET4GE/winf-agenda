@@ -18,7 +18,7 @@ export const inboxItems = pgTable("inbox_items", {
   telegramMessageId: bigint("telegram_message_id", { mode: "number" }),
   createdAt: createdAt(),
   processedAt: timestamp("processed_at", { withTimezone: true }),
-});
+}, (t) => [index("inbox_status_idx").on(t.status, t.createdAt)]);
 
 export const AREAS = ["comercial", "operaciones", "marca", "personal", "mejora"] as const;
 export const HORIZONS = ["corto", "mediano", "largo"] as const;
@@ -46,7 +46,7 @@ export const keyResults = pgTable("key_results", {
   currentValue: numeric("current_value", { mode: "number" }).notNull().default(0),
   dueDate: date("due_date"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("key_results_goal_idx").on(t.goalId)]);
 
 export const krCheckins = pgTable("kr_checkins", {
   id: id(),
@@ -116,7 +116,7 @@ export const tasks = pgTable("tasks", {
   snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
   createdAt: createdAt(),
   completedAt: timestamp("completed_at", { withTimezone: true }),
-}, (t) => [index("tasks_status_idx").on(t.status), index("tasks_due_idx").on(t.dueDate)]);
+}, (t) => [index("tasks_status_idx").on(t.status), index("tasks_due_idx").on(t.dueDate), index("tasks_prospect_idx").on(t.prospectId)]);
 
 export const interactions = pgTable("interactions", {
   id: id(),
@@ -125,7 +125,7 @@ export const interactions = pgTable("interactions", {
   summary: text("summary").notNull(),
   outcome: text("outcome"),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("interactions_prospect_idx").on(t.prospectId, t.occurredAt)]);
 
 export const reminders = pgTable("reminders", {
   id: id(),
