@@ -36,7 +36,6 @@ if ! runuser -u postgres -- psql -tAc "select 1 from pg_roles where rolname='age
     echo "SESSION_SECRET=$(openssl rand -base64 48 | tr -d '\n')"
     echo "ADMIN_PASSWORD_HASH="
     echo "APP_TZ=America/Argentina/Cordoba"
-    echo "COOKIE_SECURE=true"
     echo "NODE_ENV=production"
     echo "PORT=3000"
     echo "HOSTNAME=127.0.0.1"
