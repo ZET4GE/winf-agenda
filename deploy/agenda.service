@@ -1,0 +1,28 @@
+[Unit]
+Description=WINF Agenda (web)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=agenda
+Group=agenda
+EnvironmentFile=/etc/agenda/agenda.env
+WorkingDirectory=/opt/agenda/app/.next/standalone
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/agenda
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictNamespaces=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

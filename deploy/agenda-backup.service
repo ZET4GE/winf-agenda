@@ -1,0 +1,6 @@
+[Unit]
+Description=Backup de la base de WINF Agenda
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/agenda-backup

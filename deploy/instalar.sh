@@ -1,0 +1,76 @@
+#!/bin/bash
+# Correr DENTRO del CT 108 como root, con /tmp/agenda.tgz ya copiado.
+# Se puede repetir: actualiza el código, conserva datos, .env y backups.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+# 1. Paquetes (una sola vez)
+if ! command -v node >/dev/null || ! node -v | grep -q '^v22'; then
+  apt-get update -qq
+  apt-get install -y -qq curl ca-certificates gnupg postgresql >/dev/null
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
+  apt-get install -y -qq nodejs >/dev/null
+fi
+if ! command -v cloudflared >/dev/null; then
+  mkdir -p --mode=0755 /usr/share/keyrings
+  curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
+  echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" > /etc/apt/sources.list.d/cloudflared.list
+  apt-get update -qq && apt-get install -y -qq cloudflared >/dev/null
+fi
+# Sin servicios entrantes: al CT se entra con `pct enter 108`
+systemctl disable --now ssh.service ssh.socket 2>/dev/null || true
+systemctl disable --now postfix 2>/dev/null || true
+
+# 2. Usuario, carpetas y base
+id agenda >/dev/null 2>&1 || useradd --system --home /var/lib/agenda --shell /usr/sbin/nologin agenda
+install -d -o root -g root -m 755 /opt/agenda
+install -d -o agenda -g agenda -m 700 /var/lib/agenda
+install -d -o root -g agenda -m 750 /etc/agenda
+install -d -o postgres -g postgres -m 700 /var/backups/agenda
+if ! runuser -u postgres -- psql -tAc "select 1 from pg_roles where rolname='agenda'" | grep -q 1; then
+  DBPASS=$(openssl rand -hex 24)
+  runuser -u postgres -- psql -q -c "CREATE ROLE agenda LOGIN PASSWORD '$DBPASS';"
+  runuser -u postgres -- psql -q -c "CREATE DATABASE agenda OWNER agenda;"
+  {
+    echo "DATABASE_URL=postgres://agenda:$DBPASS@127.0.0.1:5432/agenda"
+    echo "SESSION_SECRET=$(openssl rand -base64 48 | tr -d '\n')"
+    echo "ADMIN_PASSWORD_HASH="
+    echo "APP_TZ=America/Argentina/Cordoba"
+    echo "COOKIE_SECURE=true"
+    echo "NODE_ENV=production"
+    echo "PORT=3000"
+    echo "HOSTNAME=127.0.0.1"
+  } > /etc/agenda/agenda.env
+  unset DBPASS
+fi
+chown root:agenda /etc/agenda/agenda.env && chmod 640 /etc/agenda/agenda.env
+
+# 3. Código: build en el CT, se ejecuta como usuario agenda
+rm -rf /opt/agenda/app && mkdir -p /opt/agenda/app
+tar --no-same-owner -m -xzf /tmp/agenda.tgz -C /opt/agenda/app
+cd /opt/agenda/app
+npm ci --no-audit --no-fund --loglevel=error
+set -a; . /etc/agenda/agenda.env; set +a
+npx drizzle-kit migrate
+[ -f /var/lib/agenda/.seeded ] || { npx tsx scripts/seed.ts && touch /var/lib/agenda/.seeded; }
+npm run build
+cp -r public .next/standalone/ 2>/dev/null || true
+cp -r .next/static .next/standalone/.next/
+chown -R root:root /opt/agenda/app
+
+# 4. Servicios
+install -m 644 deploy/agenda.service /etc/systemd/system/agenda.service
+install -m 755 deploy/backup.sh /usr/local/bin/agenda-backup
+install -m 644 deploy/agenda-backup.service /etc/systemd/system/agenda-backup.service
+install -m 644 deploy/agenda-backup.timer /etc/systemd/system/agenda-backup.timer
+install -m 755 deploy/agenda-cli.sh /usr/local/bin/agenda
+ln -sf /usr/local/bin/agenda /usr/sbin/agenda  # el PATH de pct enter no tiene /usr/local/bin
+systemctl daemon-reload
+systemctl enable --now agenda-backup.timer
+systemctl enable agenda.service
+systemctl restart agenda.service
+sleep 3
+systemctl is-active agenda.service
+curl -fsS -o /dev/null -w "agenda local: HTTP %{http_code}\n" http://127.0.0.1:3000/api/health || echo "La app no responde: journalctl -u agenda -n 50"
+grep -q '^ADMIN_PASSWORD_HASH=.\+' /etc/agenda/agenda.env || echo ">> Falta la contraseña: corré   agenda contrasena"
+rm -f /tmp/agenda.tgz
