@@ -8,7 +8,8 @@ export async function middleware(req: NextRequest) {
   } catch {
     ok = false;
   }
-  if (!ok) return NextResponse.redirect(new URL("/login", req.url));
+  // Location relativo: detrás de Cloudflare, req.url apunta a 127.0.0.1:3000
+  if (!ok) return new NextResponse(null, { status: 307, headers: { Location: "/login" } });
   return NextResponse.next();
 }
 
