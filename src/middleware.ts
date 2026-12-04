@@ -15,5 +15,5 @@ export async function middleware(req: NextRequest) {
 
 // Públicas solo: /login, /api/health, assets de Next, logos (/brand), íconos y manifest
 export const config = {
-  matcher: ["/((?!login$|api/health$|_next/|favicon\\.ico$|manifest\\.webmanifest$|brand/|apple-icon|icon).*)"],
+  matcher: ["/((?!login$|api/health$|_next/|favicon\\.ico$|manifest\\.webmanifest$|brand/|apple-icon\\.png$|icon\\.png$).*)"],
 };
