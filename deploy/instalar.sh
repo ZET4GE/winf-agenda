@@ -3,6 +3,9 @@
 # Se puede repetir: actualiza el código, conserva datos, .env y backups.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 LANGUAGE=
+paso(){ echo; echo ">> $*"; }
+paso "1/5 Paquetes"
 
 # 1. Paquetes (una sola vez)
 if ! command -v node >/dev/null || ! node -v | grep -q '^v22'; then
@@ -21,7 +24,12 @@ fi
 systemctl disable --now ssh.service ssh.socket 2>/dev/null || true
 systemctl disable --now postfix 2>/dev/null || true
 
-# 2. Usuario, carpetas y base
+# Postgres: asegurar que exista y esté corriendo un cluster
+if ! ls /etc/postgresql/*/main >/dev/null 2>&1; then
+  V=$(ls /usr/lib/postgresql | sort -n | tail -1); pg_createcluster "$V" main --start
+fi
+systemctl enable --now postgresql >/dev/null
+paso "2/5 Usuario, carpetas y base"
 id agenda >/dev/null 2>&1 || useradd --system --home /var/lib/agenda --shell /usr/sbin/nologin agenda
 install -d -o root -g root -m 755 /opt/agenda
 install -d -o agenda -g agenda -m 700 /var/lib/agenda
@@ -44,6 +52,7 @@ if ! runuser -u postgres -- psql -tAc "select 1 from pg_roles where rolname='age
 fi
 chown root:agenda /etc/agenda/agenda.env && chmod 640 /etc/agenda/agenda.env
 
+paso "3/5 Código, dependencias y migraciones"
 # 3. Código: build en el CT, se ejecuta como usuario agenda
 rm -rf /opt/agenda/app && mkdir -p /opt/agenda/app
 tar --no-same-owner -m -xzf /tmp/agenda.tgz -C /opt/agenda/app
@@ -52,11 +61,13 @@ npm ci --no-audit --no-fund --loglevel=error
 set -a; . /etc/agenda/agenda.env; set +a
 npx drizzle-kit migrate
 [ -f /var/lib/agenda/.seeded ] || { npx tsx scripts/seed.ts && touch /var/lib/agenda/.seeded; }
+paso "4/5 Compilando"
 npm run build
 cp -r public .next/standalone/ 2>/dev/null || true
 cp -r .next/static .next/standalone/.next/
 chown -R root:root /opt/agenda/app
 
+paso "5/5 Servicios"
 # 4. Servicios
 install -m 644 deploy/agenda.service /etc/systemd/system/agenda.service
 install -m 755 deploy/backup.sh /usr/local/bin/agenda-backup
@@ -73,3 +84,4 @@ systemctl is-active agenda.service
 curl -fsS -o /dev/null -w "agenda local: HTTP %{http_code}\n" http://127.0.0.1:3000/api/health || echo "La app no responde: journalctl -u agenda -n 50"
 grep -q '^ADMIN_PASSWORD_HASH=.\+' /etc/agenda/agenda.env || echo ">> Falta la contraseña: corré   agenda contrasena"
 rm -f /tmp/agenda.tgz
+echo ">> Instalación terminada"
