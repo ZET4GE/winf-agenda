@@ -4,7 +4,7 @@
 set -euo pipefail
 ID=109
 IP=192.168.120.113
-if pct status $ID >/dev/null 2>&1; then echo "El CT $ID ya existe; no toco nada."; exit 0; fi
+if pct status $ID >/dev/null 2>&1 || qm status $ID >/dev/null 2>&1; then echo "El ID $ID ya lo usa otro CT o VM; cambialo en ID= y volvé a correr."; exit 1; fi
 if ping -c1 -W1 $IP >/dev/null 2>&1; then echo "La IP $IP está en uso. Cambiala arriba y volvé a correr."; exit 1; fi
 pct create $ID local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst \
   --hostname agenda --unprivileged 1 --features nesting=1 \
