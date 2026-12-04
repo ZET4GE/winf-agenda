@@ -7,6 +7,7 @@ Wants=network-online.target
 User=agenda
 Group=agenda
 EnvironmentFile=/etc/agenda/agenda.env
+Environment=HOME=/var/lib/agenda
 WorkingDirectory=/opt/agenda/app/.next/standalone
 ExecStart=/usr/bin/node server.js
 Restart=on-failure

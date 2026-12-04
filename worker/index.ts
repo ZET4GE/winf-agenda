@@ -5,7 +5,10 @@ import { db } from "@/db";
 import { getToday, listTasks, listKrsWithPace } from "@/db/queries";
 import { inboxItems, interactions, jobRuns, keyResults, krCheckins, prospects, reminders, tasks } from "@/db/schema";
 import { fmtDate, nowTz, todayStr } from "@/lib/dates";
-import { format } from "date-fns";
+import { format, getISODay, getISOWeek, getISOWeekYear } from "date-fns";
+import { aiConfigured, AiError } from "@/lib/ai/cerebro";
+import { applyInboxProposal, describeProposal, findProspect, triageInbox } from "@/lib/ai/inbox";
+import { dailyDigestAi, nextStepsAi, weeklyReviewAi, type NextStep } from "@/lib/ai/jobs";
 import { chatAccess, escapeHtml as h, escapeLike, parseTaskInput, tomorrowAt9, truncate } from "./parse";
 
 const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
@@ -50,7 +53,7 @@ function doneKeyboard(list: { id: string; title: string }[]): Kb {
   return kb;
 }
 
-async function buildToday(withKr: boolean): Promise<{ text: string; kb: Kb }> {
+async function buildToday(withKr: boolean): Promise<{ text: string; kb: Kb; data: Awaited<ReturnType<typeof getToday>> }> {
   const d = await getToday();
   const blocks: string[] = [`<b>Hoy ${fmtDate(d.date, "dd/MM")}</b>`];
   if (d.overdue.length) blocks.push(`<b>Vencidas</b>\n${d.overdue.map(taskLine).join("\n")}`);
@@ -62,7 +65,7 @@ async function buildToday(withKr: boolean): Promise<{ text: string; kb: Kb }> {
     const kr = d.krs.find((k) => k.behind);
     if (kr) blocks.push(`<b>KR atrasado</b>\n${h(kr.title)} — ${kr.currentValue}/${kr.targetValue} ${h(kr.unit)} (${Math.round(kr.progress * 100)}% vs ${Math.round(kr.expected * 100)}% esperado)`);
   }
-  return { text: truncate(blocks.join("\n\n"), MAX_TEXT), kb: doneKeyboard([...d.overdue, ...d.dueToday]) };
+  return { text: truncate(blocks.join("\n\n"), MAX_TEXT), kb: doneKeyboard([...d.overdue, ...d.dueToday]), data: d };
 }
 
 async function markTaskDone(id: string) {
@@ -89,6 +92,7 @@ const HELP = [
   "/v &lt;empresa&gt; &lt;resumen&gt; — registrar visita",
   "/hecho — completar tareas abiertas",
   "/kr — KRs con botón +1",
+  "/siguiente &lt;texto&gt; — la IA propone próximos pasos",
   "/ayuda — esta ayuda",
 ].join("\n");
 
@@ -162,6 +166,29 @@ bot.command("kr", async (ctx) => {
   await ctx.reply(truncate(`<b>KRs</b>\n${lines.join("\n")}`, MAX_TEXT), { ...HTML, reply_markup: kb });
 });
 
+// /siguiente <texto>: Sonnet propone 1–3 próximos pasos; un botón los crea como tareas
+const pendingSteps = new Map<string, { steps: NextStep[]; at: number }>();
+bot.command("siguiente", async (ctx) => {
+  const text = ctx.match.trim();
+  if (!text) return ctx.reply("Uso: /siguiente <situación>\nEj: /siguiente Panadería López pidió presupuesto de cámaras");
+  if (!aiConfigured()) return ctx.reply("La IA no está configurada (corré `agenda ia` en el CT).");
+  const wait = await ctx.reply("Pensando…");
+  const chatId = wait.chat.id, msgId = wait.message_id;
+  void (async () => {
+    try {
+      const steps = await nextStepsAi(text.slice(0, 2000));
+      if (!steps) return void bot.api.editMessageText(chatId, msgId, "La IA no está configurada.").catch(() => {});
+      const tk = Math.random().toString(36).slice(2, 10);
+      pendingSteps.set(tk, { steps, at: Date.now() });
+      const lines = steps.map((x, i) => `${i + 1}. ${h(x.title)}${x.dueDate ? ` <i>(${fmtDate(x.dueDate, "dd/MM")})</i>` : ""}`);
+      await bot.api.editMessageText(chatId, msgId, `<b>Próximos pasos</b>\n${lines.join("\n")}`, { ...HTML, reply_markup: new InlineKeyboard().text("Crear como tareas", `sg:${tk}`) });
+    } catch (e) {
+      const msg = e instanceof AiError ? e.message : "No pude consultar a la IA.";
+      await bot.api.editMessageText(chatId, msgId, h(msg)).catch(() => {});
+    }
+  })();
+});
+
 // ---------- texto libre → bandeja ----------
 bot.on("message:text", async (ctx) => {
   const text = ctx.message.text.trim();
@@ -170,7 +197,16 @@ bot.on("message:text", async (ctx) => {
     .values({ source: "telegram", rawText: text.slice(0, 5000), telegramMessageId: ctx.message.message_id })
     .returning({ id: inboxItems.id });
   const kb = new InlineKeyboard().text("Hacer tarea", `ib:t:${row.id}`).text("Descartar", `ib:x:${row.id}`);
-  await ctx.reply("Anotado en la bandeja", { reply_markup: kb });
+  const sent = await ctx.reply(aiConfigured() ? "Anotado, clasificando…" : "Anotado en la bandeja", { reply_markup: kb });
+  if (!aiConfigured()) return;
+  // Triage en segundo plano: no bloquea la recepción de otros mensajes
+  const chatId = sent.chat.id, msgId = sent.message_id;
+  void (async () => {
+    const p = await triageInbox(row.id);
+    if (!p) { await bot.api.editMessageText(chatId, msgId, "Anotado en la bandeja", { reply_markup: kb }).catch(() => {}); return; }
+    const pk = new InlineKeyboard().text("Confirmar", `ia:ok:${row.id}`).text("Solo nota", `ia:note:${row.id}`).text("Descartar", `ia:no:${row.id}`);
+    await bot.api.editMessageText(chatId, msgId, `<b>Propuesta</b>\n${h(describeProposal(p))}${p.summary ? `\n<i>${h(truncate(p.summary, 300))}</i>` : ""}`, { ...HTML, reply_markup: pk }).catch(() => {});
+  })();
 });
 
 // ---------- botones ----------
@@ -196,6 +232,28 @@ bot.on("callback_query:data", async (ctx) => {
     }
     await answer("Descartado");
     return ctx.editMessageText("Descartado").catch(() => {});
+  }
+  if (kind === "ia" && uuidRe.test(b ?? "")) {
+    if (a === "no") {
+      const r = await db.update(inboxItems).set({ status: "discarded", processedAt: new Date() })
+        .where(and(eq(inboxItems.id, b), inArray(inboxItems.status, ["new", "proposed"]))).returning({ id: inboxItems.id });
+      await answer(r.length ? "Descartado" : "Ya procesado");
+      return ctx.editMessageText(r.length ? "Descartado" : "Ya procesado").catch(() => {});
+    }
+    const r = await applyInboxProposal(b, a === "ok" ? "confirm" : "note");
+    await answer(r.ok ? "Listo" : r.error);
+    return ctx.editMessageText(r.ok ? `${h(r.message)} ✅` : h(r.error), HTML).catch(() => {});
+  }
+  if (kind === "sg") {
+    const pv = pendingSteps.get(a);
+    if (!pv) { await answer("Expiró, repetí /siguiente"); return; }
+    pendingSteps.delete(a);
+    for (const st of pv.steps) {
+      const pr = await findProspect(st.prospectCompany);
+      await db.insert(tasks).values({ title: st.title.slice(0, 300), dueDate: st.dueDate ?? null, priority: st.priority ?? 2, area: "comercial", prospectId: pr?.id ?? null });
+    }
+    await answer(`${pv.steps.length} tarea(s) creada(s)`);
+    return ctx.editMessageText(`${pv.steps.length} tarea(s) creada(s) ✅`).catch(() => {});
   }
   if (kind === "vs" && uuidRe.test(b ?? "")) {
     const pv = pendingVisits.get(a);
@@ -277,6 +335,40 @@ async function sendReminders() {
   }
 }
 
+/** HTML de Telegram; si lo rechaza por etiquetas mal cerradas, reintenta en texto plano. */
+async function sendHtml(chat: string, text: string, kb?: Kb) {
+  try { await bot.api.sendMessage(chat, text, { ...HTML, reply_markup: kb }); }
+  catch { await bot.api.sendMessage(chat, text.replace(/<\/?(b|i|code)>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"), { reply_markup: kb }); }
+}
+
+async function weeklyReview() {
+  const chat = allowedChat();
+  if (!chat || !aiConfigured()) return;
+  const now = nowTz();
+  const hhmm = format(now, "HH:mm");
+  if (getISODay(now) !== 7 || hhmm < "20:00" || hhmm > "23:30") return;
+  const week = `${getISOWeekYear(now)}-W${String(getISOWeek(now)).padStart(2, "0")}`;
+  const claimed = await db.execute(sql`
+    insert into job_runs (job, status, detail)
+    select 'weekly_review', 'running', ${JSON.stringify({ week })}::jsonb
+    where not exists (select 1 from job_runs where job = 'weekly_review' and detail->>'week' = ${week} and status in ('running','ok'))
+      and (select count(*) from job_runs where job = 'weekly_review' and detail->>'week' = ${week} and status = 'error') < 3
+    returning id`);
+  const id = (claimed as unknown as { id: string }[])[0]?.id;
+  if (!id) return;
+  try {
+    const text = await weeklyReviewAi();
+    if (!text) throw new Error("IA no configurada");
+    await sendHtml(chat, `<b>Revisión semanal</b>\n\n${truncate(text, MAX_TEXT - 40)}`);
+    await db.update(jobRuns).set({ status: "ok", finishedAt: new Date() }).where(eq(jobRuns.id, id));
+    log("revisión semanal enviada", week);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    await db.update(jobRuns).set({ status: "error", finishedAt: new Date(), error: msg.slice(0, 500) }).where(eq(jobRuns.id, id));
+    log("revisión semanal falló:", msg);
+  }
+}
+
 async function dailyDigest() {
   const chat = allowedChat();
   if (!chat) return;
@@ -294,9 +386,13 @@ async function dailyDigest() {
   const id = (claimed as unknown as { id: string }[])[0]?.id;
   if (!id) return;
   try {
-    const { text, kb } = await buildToday(true);
-    await bot.api.sendMessage(chat, text, { ...HTML, reply_markup: kb });
-    await db.update(jobRuns).set({ status: "ok", finishedAt: new Date() }).where(eq(jobRuns.id, id));
+    const base = await buildToday(true);
+    let ai: string | null = null;
+    let aiError: string | undefined;
+    try { ai = await dailyDigestAi(); } catch (e) { aiError = e instanceof Error ? e.message : String(e); log("resumen con IA falló:", aiError); }
+    if (ai) await sendHtml(chat, truncate(ai, MAX_TEXT), base.kb);
+    else await bot.api.sendMessage(chat, base.text, { ...HTML, reply_markup: base.kb });
+    await db.update(jobRuns).set({ status: "ok", finishedAt: new Date(), detail: { date, ai: Boolean(ai), aiError } }).where(eq(jobRuns.id, id));
     log("resumen diario enviado", date);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -312,6 +408,8 @@ async function tick() {
   try {
     await sendReminders();
     await dailyDigest();
+    await weeklyReview();
+    for (const [k, v] of pendingSteps) if (Date.now() - v.at > 3600_000) pendingSteps.delete(k);
     for (const [k, v] of pendingVisits) if (Date.now() - v.at > 600_000) pendingVisits.delete(k);
     if (Date.now() - lastBeat >= 3600_000) {
       lastBeat = Date.now();
@@ -345,6 +443,7 @@ bot.start({
       { command: "t", description: "Crear tarea: /t texto [hoy|mañana|dd/mm]" },
       { command: "p", description: "Prospectos con acción vencida u hoy" },
       { command: "v", description: "Registrar visita: /v empresa resumen" },
+      { command: "siguiente", description: "La IA propone próximos pasos: /siguiente texto" },
       { command: "hecho", description: "Completar tareas abiertas" },
       { command: "kr", description: "Resultados clave (+1)" },
       { command: "ayuda", description: "Ayuda" },

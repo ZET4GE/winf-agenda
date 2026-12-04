@@ -55,6 +55,19 @@ Zero Trust → Access → Applications → Self-hosted, dominio `agenda.winf.com
 
 El worker (`agenda-worker`, long polling, sin puertos abiertos) manda recordatorios y el resumen diario de las 07:30. Logs: `agenda logs`.
 
+## IA
+
+La IA (clasificar la bandeja, resumen de las 07:30, revisión del domingo 20:00 y `/siguiente`) usa el CLI de Claude Code (`@anthropic-ai/claude-code`, ya viene en las dependencias) con tu suscripción, sin API paga.
+
+1. En tu PC (con Claude Code instalado y tu suscripción activa): `claude setup-token` y copiá el token que imprime.
+2. `pct enter 109` y `agenda ia`: pegalo (queda oculto). Se guarda como `CLAUDE_CODE_OAUTH_TOKEN` en `/etc/agenda/agenda.env` y se reinician `agenda` y `agenda-worker`.
+
+Notas:
+- **Consume el límite de uso de tu suscripción de Claude** (compartido con el uso normal). Si se agota, la IA avisa y el resumen diario sale sin IA, como antes.
+- Sin token no pasa nada: todo funciona sin IA. Alternativa: `ANTHROPIC_API_KEY` en el env usa la API paga (solo si no hay token).
+- Los services fijan `HOME=/var/lib/agenda` porque el CLI necesita un HOME escribible.
+- Cada llamada queda registrada en la tabla `ai_runs`.
+
 ## Administración
 
 ```bash
@@ -62,6 +75,7 @@ pct enter 109
 agenda estado     # servicios + salud
 agenda logs       # últimos logs
 agenda backup     # backup ahora
+agenda ia         # token de Claude para la IA
 ```
 
 ## Respaldo

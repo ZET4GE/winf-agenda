@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { requireSession } from "@/lib/auth";
+import { applyInboxProposal, triageInbox } from "@/lib/ai/inbox";
 import { goals, inboxItems, interactions, keyResults, krCheckins, prospects, reminders, tasks, AREAS, HORIZONS, PROSPECT_STAGES, TASK_STATUSES } from "@/db/schema";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
@@ -104,7 +105,19 @@ export async function quickCapture(text: string): Promise<ActionResult> {
   return run(async () => {
     const rawText = z.string().trim().min(1, "Escribí algo").max(5000).parse(text);
     const [r] = await db.insert(inboxItems).values({ source: "web", rawText }).returning({ id: inboxItems.id });
+    // Triage con IA en segundo plano: no bloquea la captura (sin proveedor configurado no hace nada)
+    void triageInbox(r.id).then(() => revalidatePath("/inbox")).catch(() => {});
     return r.id;
+  });
+}
+
+/** Acepta la propuesta de la IA: crea la tarea/prospecto/interacción y cierra el ítem. */
+export async function acceptInboxProposal(inboxId: string): Promise<ActionResult> {
+  await requireSession();
+  return run(async () => {
+    const id = uuid.parse(inboxId);
+    const r = await applyInboxProposal(id, "confirm");
+    if (!r.ok) throw new z.ZodError([{ code: "custom", path: [], message: r.error }]);
   });
 }
 

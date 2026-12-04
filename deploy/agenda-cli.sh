@@ -5,6 +5,7 @@
 #   agenda backup       → backup ahora
 #   agenda logs         → últimos logs
 #   agenda telegram     → configura token y chat id del bot y reinicia el worker
+#   agenda ia           → guarda el token de `claude setup-token` (IA con tu suscripción)
 set -euo pipefail
 case "${1:-}" in
   contrasena)
@@ -38,5 +39,18 @@ case "${1:-}" in
     systemctl enable agenda-worker.service >/dev/null 2>&1
     systemctl restart agenda-worker.service && echo "Worker reiniciado."
     grep -q "^TELEGRAM_ALLOWED_CHAT_ID='.\+'" "$ENV" || echo "Mandale un mensaje al bot para ver tu chat_id y volvé a correr: agenda telegram";;
-  *) sed -n '2,6p' "$0";;
+  ia)
+    ENV=/etc/agenda/agenda.env
+    echo "En tu PC corré: claude setup-token   (copiá el token que imprime)"
+    read -rsp "Token de Claude (oculto): " CT; echo
+    CT=$(printf '%s' "$CT" | tr -d '[:space:]')
+    [ -n "$CT" ] || { echo "Token vacío."; exit 1; }
+    case "$CT" in *"'"*) echo "Token inválido."; exit 1;; esac
+    sed -i "/^CLAUDE_CODE_OAUTH_TOKEN=/d" "$ENV"; printf "CLAUDE_CODE_OAUTH_TOKEN='%s'\n" "$CT" >> "$ENV"
+    unset CT
+    chown root:agenda "$ENV"; chmod 640 "$ENV"
+    systemctl restart agenda.service
+    systemctl is-enabled agenda-worker.service >/dev/null 2>&1 && systemctl restart agenda-worker.service
+    echo "Listo: IA activada (usa el límite de tu suscripción de Claude).";;
+  *) sed -n '2,7p' "$0";;
 esac

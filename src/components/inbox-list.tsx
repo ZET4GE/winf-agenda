@@ -1,7 +1,8 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { discardInbox } from "@/app/actions";
+import { acceptInboxProposal, discardInbox } from "@/app/actions";
+import { describeProposal, readProposal } from "@/lib/ai/proposal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -12,6 +13,8 @@ import { convertInboxToTask } from "@/app/actions";
 import { AREA_LABELS } from "@/lib/labels";
 import { agoLabel } from "./format";
 import { actionError, type InboxItem } from "./types";
+
+const proposalOf = (i: InboxItem) => (i.status === "proposed" ? readProposal(i.aiProposal) : null);
 
 const SOURCES: Record<string, string> = { telegram: "Telegram", voice: "Voz", web: "Web" };
 
@@ -66,6 +69,7 @@ export function InboxList({ items }: { items: InboxItem[] }) {
           <li key={i.id}>
             <Card className="space-y-3">
               <p className="whitespace-pre-line text-[15px] leading-relaxed">{i.rawText ?? i.transcript}</p>
+              {proposalOf(i) && <p className="rounded-md bg-obsidiana px-3 py-2 text-[13px] text-niebla"><span className="font-mono text-[12px] text-tenue">IA propone · </span>{describeProposal(proposalOf(i)!)}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <Badge>{SOURCES[i.source] ?? i.source}</Badge>
                 <span className="font-mono text-[12px] text-tenue">{agoLabel(i.createdAt)}</span>
@@ -78,6 +82,16 @@ export function InboxList({ items }: { items: InboxItem[] }) {
                       router.refresh();
                     });
                   }}>Descartar</Button>
+                  {proposalOf(i) && (
+                    <Button size="sm" variant="secondary" onClick={() => {
+                      setErr(null); setGone((g) => [...g, i.id]);
+                      start(async () => {
+                        const e2 = actionError(await acceptInboxProposal(i.id));
+                        if (e2) { setErr(e2); setGone((g) => g.filter((x) => x !== i.id)); }
+                        router.refresh();
+                      });
+                    }}>Aceptar</Button>
+                  )}
                   <Button size="sm" variant="secondary" onClick={() => setConverting(i)}>Convertir en tarea</Button>
                 </div>
               </div>

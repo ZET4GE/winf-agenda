@@ -7,6 +7,7 @@ Wants=network-online.target
 User=agenda
 Group=agenda
 EnvironmentFile=/etc/agenda/agenda.env
+Environment=HOME=/var/lib/agenda
 WorkingDirectory=/opt/agenda/app
 ExecStart=/opt/agenda/app/node_modules/.bin/tsx worker/index.ts
 Restart=on-failure
