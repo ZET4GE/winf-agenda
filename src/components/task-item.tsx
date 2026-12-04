@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
 import { AREA_LABELS } from "@/lib/labels";
-import { relDay, isPast } from "./format";
+import { fmtTime, relDay } from "@/lib/dates";
+import { isPast } from "./format";
 import { TaskSheet } from "./task-sheet";
 import { actionError, type Task, type TaskWithLinks } from "./types";
 
@@ -42,9 +43,10 @@ export function TaskItem({ task, compact }: { task: Task | TaskWithLinks; compac
         <button type="button" onClick={() => setEditing(true)} className="min-h-12 flex-1 py-2.5 pr-3 text-left">
           <span className={cn("block text-[15px] leading-snug text-niebla lg:text-[14px]", done && "text-tenue line-through")}>{task.title}</span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-tenue">
-            {task.dueDate && (
+            {(task.dueDate || task.scheduledStart) && (
               <span className={cn("inline-flex items-center gap-1 font-mono", late && "text-ambar")}>
                 {late && <span aria-hidden className="size-1.5 rounded-full bg-ambar" />}{late ? "Para retomar · " : ""}{relDay(task.dueDate)}
+                {task.scheduledStart && <>{task.dueDate ? " · " : ""}<span className="text-niebla">{fmtTime(task.scheduledStart)}</span></>}
               </span>
             )}
             {!compact && <Badge dot={AREA_LABELS[task.area].dot}>{AREA_LABELS[task.area].label}</Badge>}

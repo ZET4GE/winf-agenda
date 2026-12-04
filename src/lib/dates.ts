@@ -14,6 +14,12 @@ export function fmtDate(d: string | Date | null | undefined, pattern = "dd/MM/yy
   return format(date, pattern, { locale: es });
 }
 
+/** Hora HH:mm en la zona de la app */
+export function fmtTime(d: Date | string | null | undefined) {
+  if (!d) return "";
+  return format(new TZDate(typeof d === "string" ? new Date(d) : d, TZ), "HH:mm");
+}
+
 export function relDay(d: string | null | undefined) {
   if (!d) return "";
   const diff = differenceInCalendarDays(parseISO(d), parseISO(todayStr()));
