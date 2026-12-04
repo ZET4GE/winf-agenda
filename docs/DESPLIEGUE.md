@@ -85,6 +85,26 @@ Notas:
 - **Desconectar** (Ajustes) borra el token y los eventos sincronizados; en Google no se borra nada.
 - Estado y último error: Ajustes. Corridas en la tabla `job_runs` (`gcal_sync`).
 
+## Notas de voz (opcional)
+
+En el CT: `agenda voz` (o `agenda voz base` si la RAM no alcanza). Instala build-essential, cmake, git y ffmpeg, compila `whisper-cli` de whisper.cpp (tag fijo, `WHISPER_TAG` para cambiarlo) en `/opt/whisper/bin`, baja el modelo ggml (`small` por defecto, de `huggingface.co/ggerganov/whisper.cpp`) a `/opt/whisper/models`, escribe `WHISPER_BIN` y `WHISPER_MODEL` en `/etc/agenda/agenda.env` y reinicia el worker. Se puede repetir: no recompila ni rebaja lo que ya está. La primera compilación tarda varios minutos con 2 vCPU. Los audios se guardan un instante en `/var/lib/agenda/audio` y se borran al terminar; se transcribe de a uno por vez, con un máximo de 3 minutos.
+
+## Mapa de prospectos
+
+`/pipeline` → pestaña **Mapa** (Leaflet local; solo se piden tiles a `tile.openstreetmap.org`, único host agregado a `img-src`). `instalar.sh` corre `npm run geocode` una sola vez (marca `/var/lib/agenda/.geocoded`): geocodifica por localidad con Nominatim (1 req/s) y desplaza un poco cada punto para que no se superpongan. Para repetirlo: `rm /var/lib/agenda/.geocoded` y reinstalar, o `npm run geocode` desde el código con el env cargado (solo toca prospectos sin coordenadas).
+
+## Monitoreo con Zabbix
+
+La app escucha en `127.0.0.1:3000` (no se abre a la red a propósito), así que Zabbix no llega a `http://192.168.120.113:3000/api/health` desde afuera. Opciones, de más simple a menos:
+
+1. **Zabbix agent en el CT (recomendado).** Instalar `zabbix-agent2` en el CT 109 y crear el item de tipo *Zabbix agent* con la clave:
+   `web.page.get[127.0.0.1,/api/health,3000]` (devuelve cabeceras y cuerpo) o, para un valor numérico 1/0, un `UserParameter` en `/etc/zabbix/zabbix_agent2.d/agenda.conf`:
+   ```
+   UserParameter=agenda.health,curl -fsS -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/health | grep -q '^200$' && echo 1 || echo 0
+   ```
+   Trigger: `last(/agenda-ct/agenda.health)=0` durante 2 chequeos (severidad High).
+2. **HTTP agent / web scenario contra la IP del CT.** Solo si se expone el puerto: cambiar `HOSTNAME=127.0.0.1` por la IP interna en `/etc/agenda/agenda.env`. No se agregó una variable `HEALTH_BIND`: Next escucha en un único host y separar `/api/health` obligaría a un segundo servidor. Si se hace igual, restringir el puerto 3000 con firewall al host de Zabbix. Item *HTTP agent*: URL `http://192.168.120.113:3000/api/health`, método GET, status codes `200`, timeout 5 s, intervalo 1 m; o web scenario con un step a esa URL, *Required status codes* `200` y *Required string* `"ok":true`. Cloudflare Access no interviene porque no pasa por el túnel.
+
 ## Administración
 
 ```bash
@@ -94,6 +114,7 @@ agenda logs       # últimos logs
 agenda backup     # backup ahora
 agenda ia         # token de Claude para la IA
 agenda google     # credenciales de Google Calendar
+agenda voz        # notas de voz (whisper.cpp)
 ```
 
 ## Respaldo

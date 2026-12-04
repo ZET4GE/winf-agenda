@@ -124,3 +124,19 @@ h1, h2, h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Mapa de prospectos (Leaflet): tiles oscurecidos, pines y popups con los tokens de ESTILO.md */
+.mapa .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.5); }
+.mapa.leaflet-container { background: var(--color-carbono); font-family: inherit; }
+.mapa-pin { display: block; width: 16px; height: 16px; border-radius: 9999px; border: 2px solid var(--color-vacio); }
+.mapa .leaflet-popup-content-wrapper { background: var(--color-carbono); color: var(--color-niebla); border: 1px solid var(--color-filete); border-radius: 12px; box-shadow: none; }
+.mapa .leaflet-popup-tip { background: var(--color-carbono); box-shadow: none; }
+.mapa .leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.4; }
+.mapa .leaflet-popup-content p { margin: 4px 0 0; }
+.mapa .mapa-popup strong { color: var(--color-titulo); font-weight: 590; }
+.mapa .mapa-popup-sub { color: var(--color-tenue); font-size: 12px; }
+.mapa .mapa-popup a { display: inline-block; margin-top: 8px; color: var(--color-turquesa); }
+.mapa .leaflet-container a.leaflet-popup-close-button { color: var(--color-tenue); }
+.mapa .leaflet-bar a { background: var(--color-obsidiana); color: var(--color-niebla); border-color: var(--color-filete); }
+.mapa .leaflet-control-attribution { background: color-mix(in srgb, var(--color-vacio) 80%, transparent); color: var(--color-tenue); }
+.mapa .leaflet-control-attribution a { color: var(--color-niebla); }

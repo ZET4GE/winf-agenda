@@ -17,6 +17,7 @@ PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
 ReadWritePaths=/var/lib/agenda
+ReadOnlyPaths=-/opt/whisper
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes

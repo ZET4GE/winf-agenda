@@ -7,6 +7,7 @@
 #   agenda telegram     → configura token y chat id del bot y reinicia el worker
 #   agenda ia           → guarda el token de `claude setup-token` (IA con tu suscripción)
 #   agenda google       → guarda GOOGLE_CLIENT_ID/SECRET (Google Calendar) y reinicia web y worker
+#   agenda voz [small|base] → instala whisper.cpp (notas de voz por Telegram) y reinicia el worker
 set -euo pipefail
 case "${1:-}" in
   contrasena)
@@ -72,5 +73,47 @@ case "${1:-}" in
     systemctl restart agenda.service
     systemctl restart agenda-worker.service
     echo "Listo. Ahora en la web: Ajustes → Conectar.";;
-  *) sed -n '2,9p' "$0";;
+  voz)
+    # Notas de voz: whisper.cpp compilado a un tag fijo en /opt/whisper. Se puede repetir sin romper nada.
+    ENV=/etc/agenda/agenda.env
+    TAG="${WHISPER_TAG:-v1.8.2}"
+    MODEL_NAME="${2:-small}"
+    case "$MODEL_NAME" in small|base) ;; *) echo "Modelo inválido: usá small (por defecto) o base."; exit 1;; esac
+    W=/opt/whisper
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    apt-get install -y -qq build-essential cmake git ffmpeg curl ca-certificates >/dev/null
+    install -d -o root -g root -m 755 "$W" "$W/bin" "$W/models"
+    if [ -x "$W/bin/whisper-cli" ] && [ "$(cat "$W/.tag" 2>/dev/null)" = "$TAG" ]; then
+      echo "whisper-cli $TAG ya está compilado."
+    else
+      SRC=$(mktemp -d "$W/src.XXXXXX")
+      trap 'rm -rf "$SRC"' EXIT
+      git clone --quiet --depth 1 --branch "$TAG" https://github.com/ggml-org/whisper.cpp "$SRC"
+      cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF >/dev/null
+      echo "Compilando whisper-cli (varios minutos)…"
+      cmake --build "$SRC/build" --target whisper-cli -j"$(nproc)" >/dev/null
+      install -m 755 "$SRC/build/bin/whisper-cli" "$W/bin/whisper-cli.new"
+      mv -f "$W/bin/whisper-cli.new" "$W/bin/whisper-cli"
+      echo "$TAG" > "$W/.tag"
+      rm -rf "$SRC"; trap - EXIT
+    fi
+    M="$W/models/ggml-$MODEL_NAME.bin"
+    if [ -s "$M" ]; then
+      echo "Modelo $MODEL_NAME ya descargado."
+    else
+      echo "Bajando modelo $MODEL_NAME…"
+      curl -fL --retry 3 --retry-delay 5 -o "$M.part" "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$MODEL_NAME.bin"
+      [ "$(stat -c %s "$M.part")" -gt 50000000 ] || { rm -f "$M.part"; echo "Descarga incompleta."; exit 1; }
+      mv -f "$M.part" "$M"
+    fi
+    chmod -R go+rX "$W"
+    setvar(){ sed -i "/^$1=/d" "$ENV"; printf "%s='%s'\n" "$1" "$2" >> "$ENV"; }
+    setvar WHISPER_BIN "$W/bin/whisper-cli"
+    setvar WHISPER_MODEL "$M"
+    chown root:agenda "$ENV"; chmod 640 "$ENV"
+    install -d -o agenda -g agenda -m 700 /var/lib/agenda/audio
+    systemctl is-enabled agenda-worker.service >/dev/null 2>&1 && systemctl restart agenda-worker.service
+    echo "Listo: mandale una nota de voz al bot.";;
+  *) sed -n '2,11p' "$0";;
 esac

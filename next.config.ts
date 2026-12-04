@@ -8,12 +8,13 @@ const isDev = process.env.NODE_ENV !== "production";
 // 'unsafe-inline' en script-src y style-src (Tailwind/Next emiten estilos inline).
 // El resto es estricto: sin orígenes externos, sin frames, sin object, sin base-uri ajena.
 // 'unsafe-eval' solo en desarrollo (React Refresh / HMR).
+// Única excepción: img-src admite https://tile.openstreetmap.org (tiles del mapa de prospectos).
 // Si en fase 4 se agrega algún origen externo (p. ej. fuentes), sumarlo acá explícitamente.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org",
   "font-src 'self' data:",
   `connect-src 'self'${isDev ? " ws: http://localhost:*" : ""}`,
   "manifest-src 'self'",

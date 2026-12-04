@@ -34,6 +34,7 @@ id agenda >/dev/null 2>&1 || useradd --system --home /var/lib/agenda --shell /us
 install -d -o root -g root -m 755 /opt/agenda
 install -d -o agenda -g agenda -m 700 /var/lib/agenda
 install -d -o root -g agenda -m 750 /etc/agenda
+install -d -o agenda -g agenda -m 700 /var/lib/agenda/audio
 install -d -o postgres -g postgres -m 700 /var/backups/agenda
 if ! runuser -u postgres -- psql -tAc "select 1 from pg_roles where rolname='agenda'" | grep -q 1; then
   DBPASS=$(openssl rand -hex 24)
@@ -66,6 +67,10 @@ npm ci --no-audit --no-fund --loglevel=error
 set -a; . /etc/agenda/agenda.env; set +a
 npx drizzle-kit migrate
 [ -f /var/lib/agenda/.seeded ] || { npx tsx scripts/seed.ts && touch /var/lib/agenda/.seeded; }
+# Geocodificar prospectos sin lat/lng (una sola vez; Nominatim, ~1 req/s). Si falla (sin red), se reintenta en la próxima instalación.
+if [ ! -f /var/lib/agenda/.geocoded ]; then
+  npm run geocode && touch /var/lib/agenda/.geocoded || echo ">> Geocodificación pendiente: se reintenta en la próxima instalación (o corré npm run geocode)"
+fi
 paso "4/5 Compilando"
 npm run build
 cp -r public .next/standalone/ 2>/dev/null || true

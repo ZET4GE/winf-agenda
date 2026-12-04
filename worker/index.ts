@@ -1,4 +1,5 @@
 // Worker de Telegram (long polling, nunca webhook) + scheduler de recordatorios y resumen diario.
+import { randomUUID } from "node:crypto";
 import { Bot, InlineKeyboard, type Context } from "grammy";
 import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -10,6 +11,7 @@ import { format, getISODay, getISOWeek, getISOWeekYear } from "date-fns";
 import { aiConfigured, AiError } from "@/lib/ai/cerebro";
 import { applyInboxProposal, describeProposal, findProspect, triageInbox } from "@/lib/ai/inbox";
 import { dailyDigestAi, nextStepsAi, weeklyReviewAi, type NextStep } from "@/lib/ai/jobs";
+import { NOT_INSTALLED_MSG, MAX_AUDIO_BYTES, transcribeBuffer, whisperConfig } from "./voice";
 import { chatAccess, escapeHtml as h, escapeLike, parseTaskInput, tomorrowAt9, truncate } from "./parse";
 
 const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
@@ -87,7 +89,7 @@ async function removeButton(ctx: Context, data: string) {
 // ---------- comandos ----------
 const HELP = [
   "<b>WINF Agenda</b>",
-  "Texto libre → bandeja de entrada",
+  "Texto libre o nota de voz → bandeja de entrada",
   "/hoy — vencidas, de hoy y prospectos",
   "/t &lt;texto&gt; [hoy|mañana|dd/mm] — tarea directa",
   "/p — prospectos con acción vencida u hoy",
@@ -191,13 +193,10 @@ bot.command("siguiente", async (ctx) => {
   })();
 });
 
-// ---------- texto libre → bandeja ----------
-bot.on("message:text", async (ctx) => {
-  const text = ctx.message.text.trim();
-  if (text.startsWith("/")) return ctx.reply("Comando desconocido. /ayuda");
-  const [row] = await db.insert(inboxItems)
-    .values({ source: "telegram", rawText: text.slice(0, 5000), telegramMessageId: ctx.message.message_id })
-    .returning({ id: inboxItems.id });
+// ---------- texto libre y notas de voz → bandeja ----------
+type NewItem = { source: "telegram" | "voice"; rawText: string; transcript?: string; telegramMessageId: number };
+async function captureInbox(ctx: Context, item: NewItem) {
+  const [row] = await db.insert(inboxItems).values(item).returning({ id: inboxItems.id });
   const kb = new InlineKeyboard().text("Hacer tarea", `ib:t:${row.id}`).text("Descartar", `ib:x:${row.id}`);
   const sent = await ctx.reply(aiConfigured() ? "Anotado, clasificando…" : "Anotado en la bandeja", { reply_markup: kb });
   if (!aiConfigured()) return;
@@ -209,6 +208,37 @@ bot.on("message:text", async (ctx) => {
     const pk = new InlineKeyboard().text("Confirmar", `ia:ok:${row.id}`).text("Solo nota", `ia:note:${row.id}`).text("Descartar", `ia:no:${row.id}`);
     await bot.api.editMessageText(chatId, msgId, `<b>Propuesta</b>\n${h(describeProposal(p, todayStr()))}`, { ...HTML, reply_markup: pk }).catch(() => {});
   })();
+}
+
+bot.on("message:text", async (ctx) => {
+  const text = ctx.message.text.trim();
+  if (text.startsWith("/")) return ctx.reply("Comando desconocido. /ayuda");
+  await captureInbox(ctx, { source: "telegram", rawText: text.slice(0, 5000), telegramMessageId: ctx.message.message_id });
+});
+
+bot.on(["message:voice", "message:audio"], async (ctx) => {
+  const media = ctx.message.voice ?? ctx.message.audio!;
+  const cfg = await whisperConfig();
+  if (!cfg) return ctx.reply(NOT_INSTALLED_MSG);
+  if ((media.file_size ?? 0) > MAX_AUDIO_BYTES) return ctx.reply("El audio pesa más de 20 MB: mandá uno más corto.");
+  const wait = await ctx.reply("Transcribiendo…");
+  try {
+    const file = await ctx.api.getFile(media.file_id);
+    if (!file.file_path) throw new Error("Telegram no devolvió file_path");
+    const res = await fetch(`https://api.telegram.org/file/bot${token}/${file.file_path}`);
+    if (!res.ok) throw new Error(`descarga ${res.status}`);
+    const data = Buffer.from(await res.arrayBuffer());
+    if (data.length > MAX_AUDIO_BYTES) throw new Error("audio demasiado grande");
+    const ext = file.file_path.split(".").pop() ?? "ogg";
+    const text = await transcribeBuffer(data, randomUUID(), ext, cfg);
+    if (!text) return void bot.api.editMessageText(wait.chat.id, wait.message_id, "No se entendió nada en el audio.").catch(() => {});
+    await bot.api.editMessageText(wait.chat.id, wait.message_id, `🎙️ ${h(text)}`, HTML).catch(() => {});
+    await captureInbox(ctx, { source: "voice", rawText: text.slice(0, 5000), transcript: text.slice(0, 5000), telegramMessageId: ctx.message.message_id });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    log("nota de voz falló:", msg);
+    await bot.api.editMessageText(wait.chat.id, wait.message_id, msg.includes("tiempo máximo") ? "La transcripción tardó más de 3 minutos y se canceló." : "No pude transcribir el audio.").catch(() => {});
+  }
 });
 
 // ---------- botones ----------

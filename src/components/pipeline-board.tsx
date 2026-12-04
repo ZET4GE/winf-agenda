@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/fields";
 import { cn } from "@/components/ui/cn";
 import { STAGE_LABELS, STAGE_ORDER } from "@/lib/labels";
 import { MoveStageSheet } from "./move-stage-sheet";
+import { ProspectMap } from "./prospect-map";
 import { ProspectCard } from "./prospect-card";
 import { ProspectFormSheet } from "./prospect-form";
 import type { Prospect } from "./types";
@@ -16,6 +17,7 @@ export function PipelineBoard({ prospects }: { prospects: Prospect[] }) {
   const [prio, setPrio] = useState<string>("all");
   const [moving, setMoving] = useState<Prospect | null>(null);
   const [creating, setCreating] = useState(false);
+  const [view, setView] = useState<"board" | "map">("board");
 
   const filtered = useMemo(() => {
     const n = q.trim().toLowerCase();
@@ -44,7 +46,19 @@ export function PipelineBoard({ prospects }: { prospects: Prospect[] }) {
         </div>
       </div>
 
-      {prospects.length === 0 ? (
+      <div role="tablist" aria-label="Vista" className="flex gap-1 border-b border-filete">
+        {([["board", "Tablero"], ["map", "Mapa"]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
+            className={cn("-mb-px min-h-11 border-b-2 px-3 text-[13px] transition-colors duration-150 lg:min-h-9",
+              view === k ? "border-turquesa text-titulo" : "border-transparent text-tenue hover:text-niebla")}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {view === "map" ? (
+        <ProspectMap prospects={filtered} />
+      ) : prospects.length === 0 ? (
         <EmptyState icon="funnel" title="Tu pipeline está vacío" action={<Button onClick={() => setCreating(true)}>Cargar el primer prospecto</Button>}>
           Acá viven las empresas a las que querés venderle. Cargá una, definí qué vas a hacer con ella y movela de etapa a medida que avanzás.
         </EmptyState>
