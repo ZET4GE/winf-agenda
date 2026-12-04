@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { requireSession } from "@/lib/auth";
-import { goals, inboxItems, interactions, keyResults, krCheckins, prospects, tasks, AREAS, HORIZONS, PROSPECT_STAGES, TASK_STATUSES } from "@/db/schema";
+import { goals, inboxItems, interactions, keyResults, krCheckins, prospects, reminders, tasks, AREAS, HORIZONS, PROSPECT_STAGES, TASK_STATUSES } from "@/db/schema";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -264,3 +264,30 @@ export async function logInteraction(prospectId: string, input: z.input<typeof i
   });
 }
 
+
+// ---------- recordatorios (los envía el worker de Telegram) ----------
+const reminderInput = z.object({
+  target: z.union([z.object({ taskId: uuid }), z.object({ prospectId: uuid })]),
+  remindAt: z.preprocess((v) => (v instanceof Date ? v.toISOString() : v), z.string().refine((s) => !Number.isNaN(Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T09:00:00-03:00` : s)), "Fecha/hora inválida")
+    .transform((s) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T09:00:00-03:00` : s))),
+  message: z.string().trim().min(1, "Falta el mensaje").max(500),
+});
+
+export async function createReminder(
+  target: { taskId: string } | { prospectId: string },
+  remindAt: string | Date,
+  message: string,
+): Promise<ActionResult> {
+  await requireSession();
+  return run(async () => {
+    const d = reminderInput.parse({ target, remindAt, message });
+    const [r] = await db.insert(reminders).values({
+      taskId: "taskId" in d.target ? d.target.taskId : null,
+      prospectId: "prospectId" in d.target ? d.target.prospectId : null,
+      remindAt: d.remindAt,
+      message: d.message,
+      channel: "telegram",
+    }).returning({ id: reminders.id });
+    return r.id;
+  });
+}

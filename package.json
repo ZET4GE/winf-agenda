@@ -11,6 +11,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --env-file=.env scripts/seed.ts",
     "hash-password": "tsx scripts/hash-password.ts",
+    "worker": "tsx worker/index.ts",
+    "worker:dev": "tsx --env-file=.env worker/index.ts",
     "test": "vitest run"
   },
   "dependencies": {
@@ -19,6 +21,7 @@
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
     "geist": "^1.9.2",
+    "grammy": "^1.48.0",
     "jose": "^6.2.19",
     "next": "15.5.29",
     "postgres": "^4.2.0",

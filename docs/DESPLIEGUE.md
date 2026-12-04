@@ -46,6 +46,15 @@ agenda contrasena      # mínimo 12 caracteres; también cierra todas las sesion
 
 Zero Trust → Access → Applications → Self-hosted, dominio `agenda.winf.com.ar`, política "Allow" solo para tu mail. Quedan dos candados: el código por mail y la contraseña del panel.
 
+## Telegram (opcional)
+
+1. En Telegram hablá con @BotFather → `/newbot` → copiá el token.
+2. `pct enter 109` y `agenda telegram`: pegá el token (queda oculto) y dejá el chat id vacío.
+3. Mandale cualquier mensaje al bot: responde `Tu chat_id es X`.
+4. Volvé a correr `agenda telegram` (Enter en el token) y pegá el chat id. El bot solo responde a ese chat.
+
+El worker (`agenda-worker`, long polling, sin puertos abiertos) manda recordatorios y el resumen diario de las 07:30. Logs: `agenda logs`.
+
 ## Administración
 
 ```bash

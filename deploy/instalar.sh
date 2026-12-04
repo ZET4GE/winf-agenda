@@ -72,6 +72,7 @@ chown -R root:root /opt/agenda/app
 paso "5/5 Servicios"
 # 4. Servicios
 install -m 644 deploy/agenda.service /etc/systemd/system/agenda.service
+install -m 644 deploy/agenda-worker.service /etc/systemd/system/agenda-worker.service
 install -m 755 deploy/backup.sh /usr/local/bin/agenda-backup
 install -m 644 deploy/agenda-backup.service /etc/systemd/system/agenda-backup.service
 install -m 644 deploy/agenda-backup.timer /etc/systemd/system/agenda-backup.timer
@@ -81,6 +82,14 @@ systemctl daemon-reload
 systemctl enable --now agenda-backup.timer
 systemctl enable agenda.service
 systemctl restart agenda.service
+# Worker de Telegram: solo si hay token (set -u: TELEGRAM_BOT_TOKEN puede no existir en el env)
+if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then
+  systemctl enable agenda-worker.service
+  systemctl restart agenda-worker.service
+else
+  systemctl disable --now agenda-worker.service 2>/dev/null || true
+  echo ">> Telegram sin configurar (corré: agenda telegram)"
+fi
 sleep 3
 systemctl is-active agenda.service
 curl -fsS -o /dev/null -w "agenda local: HTTP %{http_code}\n" http://127.0.0.1:3000/api/health || echo "La app no responde: journalctl -u agenda -n 50"
