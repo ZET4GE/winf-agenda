@@ -9,6 +9,7 @@
 #   agenda google       → guarda GOOGLE_CLIENT_ID/SECRET (Google Calendar) y reinicia web y worker
 #   agenda voz [small|base] → instala whisper.cpp (notas de voz por Telegram) y reinicia el worker
 set -euo pipefail
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 LANGUAGE=
 case "${1:-}" in
   contrasena)
     read -rsp "Contraseña nueva (mín. 12): " P1; echo
