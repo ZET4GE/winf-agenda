@@ -13,7 +13,7 @@ export async function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-// Públicas solo: /login, /api/health, assets de Next, ícono y manifest (anclados)
+// Públicas solo: /login, /api/health, assets de Next, logos (/brand), íconos y manifest
 export const config = {
-  matcher: ["/((?!login$|api/health$|_next/|favicon\\.ico$|manifest\\.webmanifest$|icon).*)"],
+  matcher: ["/((?!login$|api/health$|_next/|favicon\\.ico$|manifest\\.webmanifest$|brand/|apple-icon|icon).*)"],
 };

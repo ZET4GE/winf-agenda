@@ -28,16 +28,16 @@ export function PipelineBoard({ prospects }: { prospects: Prospect[] }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-48">
-          <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <Input type="search" aria-label="Buscar prospecto" placeholder="Buscar empresa o localidad" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
+          <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tenue" />
+          <Input type="search" aria-label="Buscar prospecto" placeholder="Buscar empresa o localidad" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
-        <Button onClick={() => setCreating(true)}><Icon name="plus" size={18} />Nuevo</Button>
+        <Button onClick={() => setCreating(true)}><Icon name="plus" size={16} />Nuevo</Button>
         <div role="group" aria-label="Filtrar por prioridad" className="flex w-full items-center gap-2 sm:w-auto">
-          <span className="text-sm text-muted">Prioridad</span>
+          <span className="text-[12px] text-tenue">Prioridad</span>
           {["all", "A", "B", "C"].map((k) => (
             <button key={k} type="button" aria-pressed={prio === k} onClick={() => setPrio(k)}
-              className={cn("min-h-11 flex-1 whitespace-nowrap rounded-full border px-4 text-sm transition sm:flex-none",
-                prio === k ? "border-brand bg-brand/15 font-medium text-brand" : "border-line text-muted hover:text-fg")}>
+              className={cn("min-h-11 flex-1 whitespace-nowrap rounded-md px-3 text-[13px] transition-colors duration-150 sm:flex-none lg:min-h-8",
+                prio === k ? "bg-grafito text-titulo" : "text-tenue hover:bg-obsidiana hover:text-niebla", k !== "all" && "font-mono")}>
               {k === "all" ? "Todas" : k}
             </button>
           ))}
@@ -53,14 +53,14 @@ export function PipelineBoard({ prospects }: { prospects: Prospect[] }) {
           {STAGE_ORDER.map((stage) => {
             const items = filtered.filter((p) => p.stage === stage);
             return (
-              <section key={stage} aria-label={STAGE_LABELS[stage].label} className="w-[82vw] max-w-[320px] shrink-0 snap-start rounded-xl bg-bg/40 sm:w-[300px]">
-                <h2 className="sticky top-0 flex items-center gap-2 px-1 pb-2 text-sm font-semibold">
-                  <span className={cn("size-2.5 rounded-full", STAGE_LABELS[stage].dot)} />
+              <section key={stage} aria-label={STAGE_LABELS[stage].label} className="w-[82vw] max-w-[320px] shrink-0 snap-start sm:w-[300px]">
+                <h2 className="sticky top-0 flex items-center gap-2 px-1 pb-2 text-[13px] font-medium text-niebla">
+                  <span className={cn("size-1.5 rounded-full", STAGE_LABELS[stage].dot)} />
                   {STAGE_LABELS[stage].label}
-                  <span className="rounded-full bg-surface-2 px-2 text-xs tabular-nums text-muted">{items.length}</span>
+                  <span className="font-mono text-[11px] tabular-nums text-tenue">{items.length}</span>
                 </h2>
                 <div className="space-y-2">
-                  {items.length === 0 && <p className="rounded-xl border border-dashed border-line p-4 text-center text-sm text-muted">Sin empresas en esta etapa.</p>}
+                  {items.length === 0 && <p className="rounded-xl border border-dashed border-filete p-4 text-center text-[13px] text-tenue">Sin empresas en esta etapa.</p>}
                   {items.map((p) => (
                     <ProspectCard key={p.id} p={p} footer={
                       stage === "won" || stage === "lost" ? undefined :

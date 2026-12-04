@@ -39,15 +39,15 @@ export function MoveStageSheet({ prospect, onClose, initialStage }:
             {STAGE_ORDER.map((s) => <option key={s} value={s}>{STAGE_LABELS[s].label}</option>)}
           </Select>)}</Field>
         {closing ? (
-          <p className="rounded-lg bg-surface-2 p-3 text-sm text-muted">Al cerrar el prospecto no hace falta próxima acción.</p>
+          <p className="rounded-md bg-obsidiana p-3 text-[13px] text-tenue">Al cerrar el prospecto no hace falta próxima acción.</p>
         ) : (
           <>
-            <p className="text-sm text-muted">Todo prospecto abierto necesita un próximo paso. ¿Qué vas a hacer y cuándo?</p>
+            <p className="text-sm text-tenue">Todo prospecto abierto necesita un próximo paso. ¿Qué vas a hacer y cuándo?</p>
             <Field label="Próxima acción">{(id) => <Input id={id} name="action" required defaultValue="" placeholder="Ej: Visitar con folleto de cámaras" />}</Field>
             <Field label="¿Para cuándo?">{(id) => <Input id={id} name="at" type="date" required defaultValue={tomorrow} min={todayStr()} />}</Field>
           </>
         )}
-        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+        {err && <p role="alert" className="text-sm text-rojo">{err}</p>}
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Guardando…" : "Mover"}</Button>
       </form>
     </Sheet>

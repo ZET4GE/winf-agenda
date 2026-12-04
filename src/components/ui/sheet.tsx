@@ -41,13 +41,13 @@ export function Sheet({ open, onClose, title, children }:
   if (!open || typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center lg:items-stretch lg:justify-end">
-      <div className="anim-fade absolute inset-0 bg-black/60" onClick={onClose} aria-hidden />
+      <div className="anim-fade absolute inset-0 bg-black/70" onClick={onClose} aria-hidden />
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="anim-sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-line bg-surface shadow-2xl lg:max-h-none lg:w-[28rem] lg:rounded-none lg:border-y-0 lg:border-r-0">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+        className="anim-sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-xl border border-filete bg-carbono lg:max-h-none lg:w-[28rem] lg:rounded-none lg:border-y-0 lg:border-r-0">
+        <div className="flex items-center justify-between gap-3 border-b border-filete px-4 py-2">
+          <h2 id={titleId} className="text-[15px] font-medium">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Cerrar"
-            className="grid size-11 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg">
+            className="grid size-11 place-items-center rounded-md lg:size-8 text-tenue hover:bg-grafito hover:text-titulo">
             <Icon name="x" />
           </button>
         </div>

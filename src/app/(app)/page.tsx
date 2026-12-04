@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icons";
 import { Card } from "@/components/ui/card";
+import { CaptureButton } from "@/components/nav";
 import { AlertList } from "@/components/alerts";
 import { ProspectActions } from "@/components/prospect-actions";
 import { ProspectCard } from "@/components/prospect-card";
@@ -31,23 +32,23 @@ export default async function HoyPage() {
   const behind = today.krs.filter((k) => k.behind);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-7">
-      <PageHeader title={`${greeting()}, Williams`} subtitle={fmtDate(today.date, "EEEE d 'de' MMMM")} />
+    <div className="mx-auto max-w-4xl space-y-8">
+      <PageHeader title={`${greeting()}, Williams`} subtitle={fmtDate(today.date, "EEEE d 'de' MMMM")} action={<CaptureButton />} />
 
       <Section title="Tus 3 prioridades">
         {top.length ? (
           <TaskList>{top.map((t) => <TaskItem key={t.id} task={t} compact />)}</TaskList>
         ) : (
           <EmptyState icon="sun" title="Día despejado">No tenés tareas para hoy. ¿Y si visitás a dos prospectos A?
-            {" "}<Link href="/pipeline" className="text-brand underline">Ver pipeline</Link></EmptyState>
+            {" "}<Link href="/pipeline" className="text-titulo underline underline-offset-2">Ver pipeline</Link></EmptyState>
         )}
       </Section>
 
       {today.inboxNew > 0 && (
-        <Link href="/inbox" className="flex min-h-14 items-center gap-3 rounded-xl border border-brand/40 bg-brand/10 px-4 hover:bg-brand/15">
-          <Icon name="inbox" className="text-brand" />
-          <span className="flex-1 text-[15px]"><b className="tabular-nums">{today.inboxNew}</b> {today.inboxNew === 1 ? "nota" : "notas"} sin ordenar en tu bandeja</span>
-          <Icon name="chevron" size={18} className="text-muted" />
+        <Link href="/inbox" className="flex min-h-12 items-center gap-3 rounded-xl border border-filete bg-carbono px-4 transition-colors duration-150 hover:border-filete-hover">
+          <Icon name="inbox" size={18} className="text-tenue" />
+          <span className="flex-1 text-[14px]"><span className="font-mono text-titulo">{today.inboxNew}</span> {today.inboxNew === 1 ? "nota" : "notas"} sin ordenar en tu bandeja</span>
+          <Icon name="chevron" size={18} className="text-tenue" />
         </Link>
       )}
 
@@ -77,10 +78,10 @@ export default async function HoyPage() {
         <Section title="Objetivos atrasados" count={behind.length}>
           <div className="grid gap-2 lg:grid-cols-2">
             {behind.map((k) => (
-              <Link key={k.id} href="/objetivos"><Card className="space-y-2 hover:bg-surface-2">
-                <p className="text-[15px] font-medium">{k.title}</p>
+              <Link key={k.id} href="/objetivos"><Card className="space-y-2.5">
+                <p className="text-[14px] font-medium text-titulo">{k.title}</p>
                 <Progress value={k.progress} expected={k.expected} behind label={k.title} />
-                <p className="text-xs text-muted tabular-nums">{k.currentValue} de {k.targetValue} {k.unit} · tendrías que ir por el {Math.round(k.expected * 100)}%</p>
+                <p className="font-mono text-[12px] text-tenue tabular-nums">{k.currentValue} de {k.targetValue} {k.unit} · tendrías que ir por el {Math.round(k.expected * 100)}%</p>
               </Card></Link>
             ))}
           </div>

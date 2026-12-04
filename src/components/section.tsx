@@ -6,9 +6,10 @@ export function Section({ title, count, tone, action, children, className }:
   return (
     <section className={cn("space-y-2", className)}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className={cn("flex items-center gap-2 text-sm font-semibold uppercase tracking-wide", tone === "warn" ? "text-warn" : "text-muted")}>
-          {title}
-          {count != null && <span className="rounded-full bg-surface-2 px-2 text-xs normal-case tabular-nums text-fg">{count}</span>}
+        <h2 className="flex items-center gap-2 text-[12px] font-medium tracking-normal text-tenue">
+          {tone === "warn" && <span aria-hidden className="size-1.5 rounded-full bg-ambar" />}
+          <span className={tone === "warn" ? "text-ambar" : undefined}>{title}</span>
+          {count != null && <span className="font-mono text-[11px] tabular-nums text-tenue">{count}</span>}
         </h2>
         {action}
       </div>
@@ -19,10 +20,10 @@ export function Section({ title, count, tone, action, children, className }:
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <div className="mb-5 flex items-start justify-between gap-3">
+    <div className="mb-6 flex items-start justify-between gap-3">
       <div>
-        <h1 className="text-[28px] font-semibold leading-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        <h1 className="text-[28px] leading-tight">{title}</h1>
+        {subtitle && <p className="mt-1 text-[13px] text-tenue">{subtitle}</p>}
       </div>
       {action}
     </div>

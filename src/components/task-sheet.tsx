@@ -63,7 +63,7 @@ export function TaskSheet({ open, onClose, task, defaults }:
           <Field label="Para cuándo">{(id) => <Input id={id} name="dueDate" type="date" defaultValue={task?.dueDate ?? ""} />}</Field>
         </div>
         <Field label="Notas">{(id) => <Textarea id={id} name="notes" rows={3} defaultValue={task?.notes ?? ""} />}</Field>
-        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+        {err && <p role="alert" className="text-sm text-rojo">{err}</p>}
         <div className="flex items-center gap-2">
           {task && <Button variant="danger" onClick={remove} disabled={pending}>Borrar</Button>}
           <Button type="submit" disabled={pending} className="ml-auto">{pending ? "Guardando…" : "Guardar"}</Button>

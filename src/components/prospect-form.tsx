@@ -38,7 +38,7 @@ export function ProspectFormSheet({ onClose }: { onClose: () => void }) {
         <Field label="¿Qué necesita?">{(id) => <Textarea id={id} name="need" rows={2} />}</Field>
         <Field label="Próxima acción">{(id) => <Input id={id} name="nextAction" placeholder="Ej: Pasar a conocer al dueño" />}</Field>
         <Field label="¿Para cuándo?">{(id) => <Input id={id} name="nextActionAt" type="date" />}</Field>
-        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+        {err && <p role="alert" className="text-sm text-rojo">{err}</p>}
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Guardando…" : "Guardar prospecto"}</Button>
       </form>
     </Sheet>

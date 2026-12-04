@@ -5,58 +5,58 @@ import type { TaskStatus, Stage, Area, Horizon, InteractionKind } from "@/db/typ
 export type Tone = { label: string; badge: string; dot: string };
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, Tone> = {
-  todo: { label: "Por hacer", badge: "bg-slate-500/15 text-slate-300 ring-1 ring-slate-500/30", dot: "bg-slate-400" },
-  doing: { label: "En curso", badge: "bg-teal-500/15 text-teal-300 ring-1 ring-teal-500/30", dot: "bg-teal-400" },
-  waiting: { label: "Esperando", badge: "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30", dot: "bg-amber-400" },
-  done: { label: "Hecha", badge: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30", dot: "bg-emerald-400" },
-  cancelled: { label: "Cancelada", badge: "bg-zinc-500/15 text-zinc-400 ring-1 ring-zinc-500/30", dot: "bg-zinc-500" },
+  todo: { label: "Por hacer", badge: "border border-filete text-niebla", dot: "bg-tenue" },
+  doing: { label: "En curso", badge: "border border-filete text-niebla", dot: "bg-iris" },
+  waiting: { label: "Esperando", badge: "border border-filete text-niebla", dot: "bg-ambar" },
+  done: { label: "Hecha", badge: "border border-filete text-niebla", dot: "bg-pulso" },
+  cancelled: { label: "Cancelada", badge: "border border-filete text-niebla", dot: "bg-tenue" },
 };
 
 export const STAGE_LABELS: Record<Stage, Tone> = {
-  identified: { label: "Identificado", badge: "bg-slate-500/15 text-slate-300 ring-1 ring-slate-500/30", dot: "bg-slate-400" },
-  contacted: { label: "Contactado", badge: "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30", dot: "bg-sky-400" },
-  visit_scheduled: { label: "Visita agendada", badge: "bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-500/30", dot: "bg-indigo-400" },
-  visited: { label: "Visitado", badge: "bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/30", dot: "bg-violet-400" },
-  quote_sent: { label: "Presupuesto enviado", badge: "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30", dot: "bg-amber-400" },
-  negotiation: { label: "Negociación", badge: "bg-orange-500/15 text-orange-300 ring-1 ring-orange-500/30", dot: "bg-orange-400" },
-  won: { label: "Ganado", badge: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30", dot: "bg-emerald-400" },
-  lost: { label: "Perdido", badge: "bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/30", dot: "bg-rose-400" },
+  identified: { label: "Identificado", badge: "border border-filete text-niebla", dot: "bg-tenue" },
+  contacted: { label: "Contactado", badge: "border border-filete text-niebla", dot: "bg-niebla" },
+  visit_scheduled: { label: "Visita agendada", badge: "border border-filete text-niebla", dot: "bg-iris" },
+  visited: { label: "Visitado", badge: "border border-filete text-niebla", dot: "bg-iris" },
+  quote_sent: { label: "Presupuesto enviado", badge: "border border-filete text-niebla", dot: "bg-ambar" },
+  negotiation: { label: "Negociación", badge: "border border-filete text-niebla", dot: "bg-ambar" },
+  won: { label: "Ganado", badge: "border border-filete text-niebla", dot: "bg-pulso" },
+  lost: { label: "Perdido", badge: "border border-filete text-niebla", dot: "bg-rojo" },
 };
 
 export const AREA_LABELS: Record<Area, Tone> = {
-  comercial: { label: "Comercial", badge: "bg-teal-500/15 text-teal-300 ring-1 ring-teal-500/30", dot: "bg-teal-400" },
-  operaciones: { label: "Operaciones", badge: "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30", dot: "bg-sky-400" },
-  marca: { label: "Marca", badge: "bg-fuchsia-500/15 text-fuchsia-300 ring-1 ring-fuchsia-500/30", dot: "bg-fuchsia-400" },
-  personal: { label: "Personal", badge: "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30", dot: "bg-amber-400" },
-  mejora: { label: "Mejora", badge: "bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/30", dot: "bg-violet-400" },
+  comercial: { label: "Comercial", badge: "border border-filete text-niebla", dot: "bg-iris" },
+  operaciones: { label: "Operaciones", badge: "border border-filete text-niebla", dot: "bg-niebla" },
+  marca: { label: "Marca", badge: "border border-filete text-niebla", dot: "bg-iris" },
+  personal: { label: "Personal", badge: "border border-filete text-niebla", dot: "bg-ambar" },
+  mejora: { label: "Mejora", badge: "border border-filete text-niebla", dot: "bg-iris" },
 };
 
 export const HORIZON_LABELS: Record<Horizon, Tone> = {
-  corto: { label: "Corto plazo", badge: "bg-teal-500/15 text-teal-300 ring-1 ring-teal-500/30", dot: "bg-teal-400" },
-  mediano: { label: "Mediano plazo", badge: "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30", dot: "bg-sky-400" },
-  largo: { label: "Largo plazo", badge: "bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-500/30", dot: "bg-indigo-400" },
+  corto: { label: "Corto plazo", badge: "border border-filete text-niebla", dot: "bg-niebla" },
+  mediano: { label: "Mediano plazo", badge: "border border-filete text-niebla", dot: "bg-tenue" },
+  largo: { label: "Largo plazo", badge: "border border-filete text-niebla", dot: "bg-iris" },
 };
 
 /** 1 alta · 2 media · 3 baja */
 export const TASK_PRIORITY_LABELS: Record<1 | 2 | 3, Tone> = {
-  1: { label: "Alta", badge: "bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/30", dot: "bg-rose-400" },
-  2: { label: "Media", badge: "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30", dot: "bg-amber-400" },
-  3: { label: "Baja", badge: "bg-slate-500/15 text-slate-300 ring-1 ring-slate-500/30", dot: "bg-slate-400" },
+  1: { label: "Alta", badge: "border border-filete text-niebla", dot: "bg-rojo" },
+  2: { label: "Media", badge: "border border-filete text-niebla", dot: "bg-ambar" },
+  3: { label: "Baja", badge: "border border-filete text-niebla", dot: "bg-tenue" },
 };
 
 /** Prioridad de prospecto A/B/C */
 export const PROSPECT_PRIORITY_LABELS: Record<"A" | "B" | "C", Tone> = {
-  A: { label: "Prioridad A", badge: "bg-teal-500/15 text-teal-300 ring-1 ring-teal-500/30", dot: "bg-teal-400" },
-  B: { label: "Prioridad B", badge: "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30", dot: "bg-sky-400" },
-  C: { label: "Prioridad C", badge: "bg-slate-500/15 text-slate-300 ring-1 ring-slate-500/30", dot: "bg-slate-400" },
+  A: { label: "Prioridad A", badge: "border border-filete text-titulo", dot: "bg-niebla" },
+  B: { label: "Prioridad B", badge: "border border-filete text-niebla", dot: "bg-tenue" },
+  C: { label: "Prioridad C", badge: "border border-filete text-tenue", dot: "bg-tenue" },
 };
 
 export const INTERACTION_LABELS: Record<InteractionKind, Tone> = {
-  call: { label: "Llamada", badge: "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30", dot: "bg-sky-400" },
-  whatsapp: { label: "WhatsApp", badge: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30", dot: "bg-emerald-400" },
-  visit: { label: "Visita", badge: "bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/30", dot: "bg-violet-400" },
-  email: { label: "Email", badge: "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30", dot: "bg-amber-400" },
-  note: { label: "Nota", badge: "bg-slate-500/15 text-slate-300 ring-1 ring-slate-500/30", dot: "bg-slate-400" },
+  call: { label: "Llamada", badge: "border border-filete text-niebla", dot: "bg-niebla" },
+  whatsapp: { label: "WhatsApp", badge: "border border-filete text-niebla", dot: "bg-pulso" },
+  visit: { label: "Visita", badge: "border border-filete text-niebla", dot: "bg-iris" },
+  email: { label: "Email", badge: "border border-filete text-niebla", dot: "bg-ambar" },
+  note: { label: "Nota", badge: "border border-filete text-niebla", dot: "bg-tenue" },
 };
 
 export const KR_KIND_LABELS = { actividad: "Actividad", resultado: "Resultado" } as const;

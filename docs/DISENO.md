@@ -22,38 +22,14 @@ Usuario único: Williams. No es organizado por naturaleza, usa el celular en la 
 | Bandeja | `/inbox` | Notas sueltas por ordenar (acceso desde Hoy y desde el menú "Más"/sidebar) |
 
 ## Navegación
-- **Mobile (< 1024px):** barra inferior fija con 5 destinos: Hoy · Tareas · **(+) Captura** (botón central elevado, teal) · Pipeline · Objetivos. Respeta `safe-area-inset-bottom`. Cabecera superior mínima con logo, enlace a Bandeja (con contador) y salir.
+- **Mobile (< 1024px):** barra inferior fija con 5 destinos: Hoy · Tareas · **(+) Captura** (botón central neutro) · Pipeline · Objetivos. Respeta `safe-area-inset-bottom`. Cabecera superior mínima con logo, enlace a Bandeja (con contador) y salir.
 - **Desktop (≥ 1024px):** sidebar fijo a la izquierda (logo WINF Agenda, los 5 destinos + Bandeja, botón "Captura rápida" con atajo `n`, salir abajo). Contenido con ancho máximo.
 - Atajo `n` en desktop abre la captura (no se dispara si hay foco en un campo). `Esc` cierra sheets.
 
 ## Sistema visual
-Solo modo oscuro. `color-scheme: dark`.
+Definido en [`ESTILO.md`](ESTILO.md) (estilo Linear + turquesa WINF como único acento). Tokens en `src/app/globals.css` (`@theme`: `vacio`, `carbono`, `obsidiana`, `grafito`, `filete`, `niebla`, `tenue`, `turquesa`, `pulso`, `iris`, `ambar`, `rojo`). Tipografía Inter + JetBrains Mono (paquetes locales `@fontsource`). Un único botón turquesa por pantalla; badges con punto de color y fondo neutro; prioridades, fechas cortas y atajos en mono. Logos en `public/brand/` (`logo-horizontal.png`, `isotipo.png`).
 
-### Colores (tokens en `globals.css`, `@theme`)
-| Token | Valor | Uso |
-|---|---|---|
-| `bg` | `#10181c` | fondo de la app |
-| `surface` | `#1F2A30` | tarjetas (slate marca) |
-| `surface-2` | `#27353c` | tarjetas elevadas, inputs |
-| `line` | `#33444c` | bordes |
-| `fg` | `#eaf1f3` | texto principal (contraste > 13:1) |
-| `muted` | `#9fb2ba` | texto secundario (≥ 7:1 sobre surface) |
-| `brand` | `#13B5A6` | acción primaria, foco, progreso (texto oscuro `#06201d` encima: 7:1) |
-| `ok` | `#4ade80` | hecho, en ritmo |
-| `warn` | `#fbbf24` | atrasado / para retomar |
-| `danger` | `#f87171` | errores, perdido |
-| `info` | `#60a5fa` | informativo |
-
-Prioridades de prospecto: A = teal, B = azul, C = gris. Etapas y áreas usan los colores de `labels.ts`.
-
-### Tipografía
-Geist (sans) y Geist Mono para números/fechas cortas. Escala: 12 (meta) · 14 (secundario) · 16 (base, nunca menos en inputs: evita zoom iOS) · 20 (título de sección) · 28 (título de pantalla / saludo). Interlineado cómodo, `tabular-nums` en contadores.
-
-### Espaciado y forma
-Grilla de 4px. Padding de pantalla 16 (mobile) / 32 (desktop). Gap entre tarjetas 12. Radios: `rounded-xl` (12) tarjetas, `rounded-lg` (8) controles, `rounded-full` chips y barra. Bordes finos `line`, sin sombras pesadas (solo el botón (+) y los sheets).
-
-### Estados
-Hover: fondo +1 nivel. Presionado: `scale-[.98]`. Foco: anillo 2px `brand` con offset (`:focus-visible`). Deshabilitado: 50% opacidad + `cursor-not-allowed`. Cargando: texto "Guardando…" y botón deshabilitado. Movimiento: transiciones de 150ms; se respeta `prefers-reduced-motion`.
+Estados: hover aclara el borde (`filete-hover`), foco con borde/anillo turquesa, deshabilitado 50% opacidad, cargando "Guardando…". Transiciones de 150 ms; se respeta `prefers-reduced-motion`. Lo atrasado se muestra en ámbar ("para retomar"), nunca en rojo alarma.
 
 ## Componentes
 `src/components/ui`: **Button** (primary/secondary/ghost/danger, tamaños md 44px / sm 36px / icon), **Card**, **Badge** (tono por color), **Sheet** (diálogo accesible: en mobile sube desde abajo, en desktop panel lateral; `role=dialog`, `aria-modal`, foco atrapado, Esc, restaura foco), **Input / Textarea / Select / Field** (label siempre visible), **Progress** (barra con marca de ritmo esperado), **EmptyState** (ícono, título, explicación, acción).

@@ -36,8 +36,8 @@ export function InteractionForm({ prospectId }: { prospectId: string }) {
           </Select>)}</Field>
         <Field label="¿Cómo fue?">{(id) => <Textarea id={id} name="summary" required rows={3} placeholder="Ej: Habló el encargado, le interesa el Wi-Fi para huéspedes" />}</Field>
         <Field label="Resultado (opcional)">{(id) => <Input id={id} name="outcome" placeholder="Ej: Quedó en avisar el lunes" />}</Field>
-        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
-        {ok && <p role="status" className="text-sm text-ok">Registrado.</p>}
+        {err && <p role="alert" className="text-sm text-rojo">{err}</p>}
+        {ok && <p role="status" className="text-sm text-pulso">Registrado.</p>}
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Guardando…" : "Registrar"}</Button>
       </form>
     </Card>

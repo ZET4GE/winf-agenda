@@ -40,7 +40,7 @@ function ConvertSheet({ item, onClose }: { item: InboxItem; onClose: () => void 
           <Field label="Área">{(id) => <Select id={id} name="area" defaultValue="comercial">{Object.entries(AREA_LABELS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>}</Field>
           <Field label="Para cuándo">{(id) => <Input id={id} name="dueDate" type="date" />}</Field>
         </div>
-        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+        {err && <p role="alert" className="text-sm text-rojo">{err}</p>}
         <Button type="submit" disabled={pending} className="w-full">{pending ? "Guardando…" : "Crear tarea"}</Button>
       </form>
     </Sheet>
@@ -60,15 +60,15 @@ export function InboxList({ items }: { items: InboxItem[] }) {
   }
   return (
     <>
-      {err && <p role="alert" className="mb-3 text-sm text-danger">{err}</p>}
-      <ul className="space-y-3">
+      {err && <p role="alert" className="mb-3 text-sm text-rojo">{err}</p>}
+      <ul className="space-y-2">
         {visible.map((i) => (
           <li key={i.id}>
             <Card className="space-y-3">
               <p className="whitespace-pre-line text-[15px] leading-relaxed">{i.rawText ?? i.transcript}</p>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge>{SOURCES[i.source] ?? i.source}</Badge>
-                <span className="text-xs text-muted">{agoLabel(i.createdAt)}</span>
+                <span className="font-mono text-[12px] text-tenue">{agoLabel(i.createdAt)}</span>
                 <div className="ml-auto flex gap-2">
                   <Button size="sm" variant="ghost" onClick={() => {
                     setErr(null); setGone((g) => [...g, i.id]);
@@ -78,7 +78,7 @@ export function InboxList({ items }: { items: InboxItem[] }) {
                       router.refresh();
                     });
                   }}>Descartar</Button>
-                  <Button size="sm" onClick={() => setConverting(i)}>Convertir en tarea</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setConverting(i)}>Convertir en tarea</Button>
                 </div>
               </div>
             </Card>

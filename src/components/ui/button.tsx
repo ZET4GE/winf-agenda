@@ -6,20 +6,20 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "md" | "sm" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-brand-ink font-semibold hover:brightness-110",
-  secondary: "bg-surface-2 text-fg border border-line hover:bg-line/60",
-  ghost: "text-muted hover:text-fg hover:bg-surface-2",
-  danger: "bg-danger/15 text-danger border border-danger/40 hover:bg-danger/25",
+  primary: "bg-turquesa text-vacio font-medium hover:bg-[#2adbe1]",
+  secondary: "bg-grafito text-niebla border border-transparent hover:border-filete-hover hover:text-titulo",
+  ghost: "text-tenue hover:text-titulo hover:bg-grafito",
+  danger: "bg-grafito text-rojo border border-transparent hover:border-rojo/50",
 };
 const sizes: Record<Size, string> = {
-  md: "min-h-11 px-4 text-[15px]",
-  sm: "min-h-9 px-3 text-sm",
-  icon: "size-11",
+  md: "min-h-11 px-4 text-[15px] lg:min-h-9 lg:text-[13px]",
+  sm: "min-h-9 px-3 text-[13px] lg:min-h-8",
+  icon: "size-11 lg:size-9",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-lg transition active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 select-none whitespace-nowrap",
+    "inline-flex items-center justify-center gap-2 rounded-md transition-colors duration-150 ease-out disabled:opacity-50 disabled:cursor-not-allowed select-none whitespace-nowrap",
     variants[variant], sizes[size], extra,
   );
 }

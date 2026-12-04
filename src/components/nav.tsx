@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/login/actions";
@@ -18,12 +19,15 @@ function isActive(path: string, href: string) {
 }
 
 export function Logo() {
-  return (
-    <span className="flex items-center gap-2">
-      <span className="grid size-8 place-items-center rounded-lg bg-brand text-sm font-bold text-brand-ink">W</span>
-      <span className="font-semibold leading-none">WINF <span className="text-muted font-normal">Agenda</span></span>
-    </span>
-  );
+  return <Image unoptimized src="/brand/logo-horizontal.png" alt="WINF" width={1200} height={448} priority className="h-8 w-auto" />;
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return <kbd className="rounded border border-filete-hover px-1.5 font-mono text-[11px] leading-4 text-tenue">{children}</kbd>;
+}
+
+function Count({ n }: { n: number }) {
+  return <span className="font-mono text-[11px] tabular-nums text-tenue">{n}</span>;
 }
 
 export function Sidebar({ inbox }: { inbox: number }) {
@@ -31,29 +35,33 @@ export function Sidebar({ inbox }: { inbox: number }) {
   const { open } = useCapture();
   const all = [...items, { href: "/inbox", label: "Bandeja", icon: "inbox" as IconName }];
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface/60 p-4 lg:flex">
-      <div className="px-2 py-2"><Logo /></div>
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-filete bg-carbono px-2 py-3 lg:flex">
+      <div className="flex items-center gap-2 px-2 pb-1 pt-1">
+        <Logo />
+        <span className="font-mono text-[11px] text-tenue">Agenda</span>
+      </div>
       <button type="button" onClick={open}
-        className="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand font-semibold text-brand-ink hover:brightness-110">
-        <Icon name="plus" /> Captura rápida <kbd className="rounded bg-black/20 px-1.5 text-xs">n</kbd>
+        className="mt-4 flex h-8 items-center gap-2 rounded-md bg-grafito px-2.5 text-[13px] text-niebla transition-colors duration-150 hover:text-titulo">
+        <Icon name="plus" size={15} /> <span className="flex-1 text-left">Captura rápida</span> <Kbd>n</Kbd>
       </button>
-      <nav aria-label="Principal" className="mt-5 flex flex-1 flex-col gap-1">
+      <nav aria-label="Principal" className="mt-4 flex flex-1 flex-col gap-0.5">
         {all.map((i) => {
           const active = isActive(path, i.href);
           return (
             <Link key={i.href} href={i.href} aria-current={active ? "page" : undefined}
-              className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] transition",
-                active ? "bg-brand/15 text-brand font-medium" : "text-muted hover:bg-surface-2 hover:text-fg")}>
-              <Icon name={i.icon} />
+              className={cn("relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors duration-150",
+                active ? "bg-grafito text-titulo" : "text-tenue hover:bg-obsidiana hover:text-niebla")}>
+              {active && <span aria-hidden className="absolute -left-2 top-1.5 h-5 w-0.5 rounded-full bg-turquesa" />}
+              <Icon name={i.icon} size={16} />
               <span className="flex-1">{i.label}</span>
-              {i.href === "/inbox" && inbox > 0 && <span className="rounded-full bg-brand px-2 text-xs font-semibold text-brand-ink tabular-nums">{inbox}</span>}
+              {i.href === "/inbox" && inbox > 0 && <Count n={inbox} />}
             </Link>
           );
         })}
       </nav>
       <form action={logout}>
-        <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-muted hover:bg-surface-2 hover:text-fg">
-          <Icon name="logout" /> Salir
+        <button type="submit" className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-tenue transition-colors duration-150 hover:bg-obsidiana hover:text-niebla">
+          <Icon name="logout" size={16} /> Salir
         </button>
       </form>
     </aside>
@@ -62,16 +70,19 @@ export function Sidebar({ inbox }: { inbox: number }) {
 
 export function MobileTop({ inbox }: { inbox: number }) {
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
-      <div className="flex min-h-14 items-center"><Logo /></div>
+    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-filete bg-carbono px-4 pt-[env(safe-area-inset-top)] lg:hidden">
+      <div className="flex min-h-12 items-center gap-2.5">
+        <Image unoptimized src="/brand/isotipo.png" alt="WINF" width={512} height={512} priority className="size-7" />
+        <span className="text-[15px] font-medium tracking-[-0.02em] text-titulo">Agenda</span>
+      </div>
       <div className="flex items-center">
         <Link href="/inbox" aria-label={inbox ? `Bandeja, ${inbox} sin ordenar` : "Bandeja"}
-          className="relative grid size-11 place-items-center rounded-lg text-muted hover:text-fg">
-          <Icon name="inbox" />
-          {inbox > 0 && <span className="absolute right-1 top-1 min-w-5 rounded-full bg-brand px-1 text-center text-[11px] font-bold leading-5 text-brand-ink tabular-nums">{inbox}</span>}
+          className="relative flex h-11 items-center gap-1.5 rounded-md px-2.5 text-tenue hover:text-titulo">
+          <Icon name="inbox" size={20} />
+          {inbox > 0 && <Count n={inbox} />}
         </Link>
         <form action={logout}>
-          <button type="submit" aria-label="Salir" className="grid size-11 place-items-center rounded-lg text-muted hover:text-fg"><Icon name="logout" /></button>
+          <button type="submit" aria-label="Salir" className="grid size-11 place-items-center rounded-md text-tenue hover:text-titulo"><Icon name="logout" size={20} /></button>
         </form>
       </div>
     </header>
@@ -85,26 +96,37 @@ export function BottomNav() {
     const active = isActive(path, i.href);
     return (
       <Link key={i.href} href={i.href} aria-current={active ? "page" : undefined}
-        className={cn("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px]", active ? "text-brand font-semibold" : "text-muted")}>
-        <Icon name={i.icon} size={22} />
+        className={cn("relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] transition-colors duration-150", active ? "text-titulo" : "text-tenue")}>
+        {active && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-turquesa" />}
+        <Icon name={i.icon} size={20} />
         {i.label}
       </Link>
     );
   };
   return (
-    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-filete bg-carbono pb-[env(safe-area-inset-bottom)] lg:hidden">
       <div className="mx-auto flex max-w-xl items-center">
         {link(items[0])}
         {link(items[1])}
         <div className="flex flex-1 justify-center">
           <button type="button" onClick={open} aria-label="Captura rápida"
-            className="-mt-6 grid size-14 place-items-center rounded-full bg-brand text-brand-ink shadow-lg shadow-black/50 ring-4 ring-bg active:scale-95">
-            <Icon name="plus" size={28} strokeWidth={2.5} />
+            className="grid size-11 place-items-center rounded-md border border-filete-hover bg-grafito text-titulo transition-colors duration-150 hover:border-tenue">
+            <Icon name="plus" size={22} />
           </button>
         </div>
         {link(items[2])}
         {link(items[3])}
       </div>
     </nav>
+  );
+}
+
+export function CaptureButton() {
+  const { open } = useCapture();
+  return (
+    <button type="button" onClick={open}
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md bg-turquesa px-3 text-[13px] font-medium text-vacio transition-colors duration-150 hover:bg-[#2adbe1]">
+      <Icon name="plus" size={16} /> Capturar <kbd className="hidden rounded border border-vacio/30 px-1 font-mono text-[11px] lg:inline">n</kbd>
+    </button>
   );
 }

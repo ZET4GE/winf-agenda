@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <CaptureProvider>
       <Sidebar inbox={inboxNew} />
       <MobileTop inbox={inboxNew} />
-      <main className="min-w-0 px-4 pb-32 pt-5 lg:ml-60 lg:px-8 lg:pb-12 lg:pt-8">
+      <main className="min-w-0 px-4 pb-28 pt-5 lg:ml-56 lg:px-8 lg:pb-12 lg:pt-8">
         <div className="mx-auto max-w-7xl">{children}</div>
       </main>
       <BottomNav />

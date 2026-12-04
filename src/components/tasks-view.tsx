@@ -24,13 +24,13 @@ export function TasksView({ tasks }: { tasks: TaskWithLinks[] }) {
         <div role="group" aria-label="Filtrar por área" className="no-scrollbar -mx-4 flex flex-1 gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
           {[["all", "Todas"], ...Object.entries(AREA_LABELS).map(([k, v]) => [k, v.label])].map(([k, label]) => (
             <button key={k} type="button" aria-pressed={area === k} onClick={() => setArea(k)}
-              className={cn("min-h-11 shrink-0 rounded-full border px-4 text-sm transition",
-                area === k ? "border-brand bg-brand/15 text-brand font-medium" : "border-line text-muted hover:text-fg")}>
+              className={cn("min-h-11 shrink-0 rounded-md px-3 text-[13px] transition-colors duration-150 lg:min-h-8",
+                area === k ? "bg-grafito text-titulo" : "text-tenue hover:bg-obsidiana hover:text-niebla")}>
               {label}
             </button>
           ))}
         </div>
-        <Button onClick={() => setCreating(true)} className="shrink-0"><Icon name="plus" size={18} /><span className="hidden sm:inline">Nueva tarea</span><span className="sm:hidden">Nueva</span></Button>
+        <Button onClick={() => setCreating(true)} className="shrink-0"><Icon name="plus" size={16} /><span className="hidden sm:inline">Nueva tarea</span><span className="sm:hidden">Nueva</span></Button>
       </div>
 
       {tasks.length === 0 ? (

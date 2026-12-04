@@ -8,16 +8,16 @@ const hrefFor = (a: Alert) =>
 
 export function AlertList({ alerts }: { alerts: Alert[] }) {
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-filete overflow-hidden rounded-xl border border-filete bg-carbono">
       {alerts.map((a) => (
         <li key={`${a.kind}-${a.entityId}`}>
-          <Link href={hrefFor(a)} className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:bg-surface-2">
-            <Icon name="alert" className={cn(a.severity === "high" ? "text-warn" : "text-muted")} />
+          <Link href={hrefFor(a)} className="flex min-h-12 items-center gap-3 px-3 py-2.5 transition-colors duration-150 hover:bg-obsidiana">
+            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", a.severity === "high" ? "bg-ambar" : "bg-tenue")} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px]">{a.title}</span>
-              <span className="block text-xs text-muted">{a.detail}</span>
+              <span className="block truncate text-[14px] text-niebla">{a.title}</span>
+              <span className="block text-[12px] text-tenue">{a.detail}</span>
             </span>
-            <Icon name="chevron" size={18} className="text-muted" />
+            <Icon name="chevron" size={18} className="text-tenue" />
           </Link>
         </li>
       ))}

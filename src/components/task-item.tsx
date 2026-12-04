@@ -32,27 +32,27 @@ export function TaskItem({ task, compact }: { task: Task | TaskWithLinks; compac
 
   return (
     <>
-      <li className={cn("flex items-stretch rounded-xl border border-line bg-surface transition-opacity", done && "opacity-60")}>
+      <li className={cn("group flex items-stretch transition-colors duration-150 hover:bg-obsidiana", done && "opacity-60")}>
         <button type="button" onClick={toggle} aria-pressed={done} aria-label={done ? `Marcar como pendiente: ${task.title}` : `Marcar como hecha: ${task.title}`}
-          className="grid w-12 shrink-0 place-items-center rounded-l-xl text-muted hover:text-brand">
-          <span className={cn("grid size-6 place-items-center rounded-full border-2 transition", done ? "border-brand bg-brand text-brand-ink" : "border-muted")}>
-            {done && <Icon name="check" size={16} strokeWidth={3} />}
+          className="grid w-11 shrink-0 place-items-center text-tenue">
+          <span className={cn("grid size-4 place-items-center rounded-full border transition-colors duration-150", done ? "border-pulso bg-pulso text-vacio" : "border-tenue group-hover:border-niebla")}>
+            {done && <Icon name="check" size={11} strokeWidth={3} />}
           </span>
         </button>
-        <button type="button" onClick={() => setEditing(true)} className="min-h-14 flex-1 rounded-r-xl py-2.5 pr-3 text-left">
-          <span className={cn("block text-[15px] leading-snug", done && "line-through")}>{task.title}</span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+        <button type="button" onClick={() => setEditing(true)} className="min-h-12 flex-1 py-2.5 pr-3 text-left">
+          <span className={cn("block text-[15px] leading-snug text-niebla lg:text-[14px]", done && "text-tenue line-through")}>{task.title}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-tenue">
             {task.dueDate && (
-              <span className={cn("inline-flex items-center gap-1", late && "font-medium text-warn")}>
-                <Icon name="calendar" size={14} />{late ? "Para retomar · " : ""}{relDay(task.dueDate)}
+              <span className={cn("inline-flex items-center gap-1 font-mono", late && "text-ambar")}>
+                {late && <span aria-hidden className="size-1.5 rounded-full bg-ambar" />}{late ? "Para retomar · " : ""}{relDay(task.dueDate)}
               </span>
             )}
-            {!compact && <Badge className="!py-0">{AREA_LABELS[task.area].label}</Badge>}
-            {task.priority === 1 && <span className="font-medium text-danger">Alta</span>}
-            {links.prospectCompany && <span className="truncate">· {links.prospectCompany}</span>}
-            {links.goalTitle && <span className="truncate">· {links.goalTitle}</span>}
+            {!compact && <Badge dot={AREA_LABELS[task.area].dot}>{AREA_LABELS[task.area].label}</Badge>}
+            {task.priority === 1 && <Badge dot="bg-rojo">Alta</Badge>}
+            {links.prospectCompany && <span className="truncate">{links.prospectCompany}</span>}
+            {links.goalTitle && <span className="truncate">{links.goalTitle}</span>}
           </span>
-          {error && <span role="alert" className="mt-1 block text-xs text-danger">{error}</span>}
+          {error && <span role="alert" className="mt-1 block text-[12px] text-rojo">{error}</span>}
         </button>
       </li>
       {editing && <TaskSheet open onClose={() => setEditing(false)} task={task} />}
@@ -61,5 +61,5 @@ export function TaskItem({ task, compact }: { task: Task | TaskWithLinks; compac
 }
 
 export function TaskList({ children }: { children: React.ReactNode }) {
-  return <ul className="space-y-2">{children}</ul>;
+  return <ul className="divide-y divide-filete overflow-hidden rounded-xl border border-filete bg-carbono">{children}</ul>;
 }
